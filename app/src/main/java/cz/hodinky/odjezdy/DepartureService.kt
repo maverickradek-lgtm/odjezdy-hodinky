@@ -16,8 +16,8 @@ import android.os.IBinder
 import android.util.Log
 
 /**
- * Služba na popředí: po spuštění po dobu N minut každých X sekund zjistí polohu,
- * najde nejbližší zastávky, stáhne odjezdy a vystaví notifikaci, kterou Mi Fitness pošle na hodinky.
+ * Služba na popředí: jednorázově zjistí polohu, najde nejbližší zastávky, stáhne odjezdy
+ * a vystaví jednu notifikaci, kterou Mi Fitness pošle na hodinky.
  */
 class DepartureService : Service() {
 
@@ -62,15 +62,11 @@ class DepartureService : Service() {
     private var lastLat = Double.NaN
     private var lastLon = Double.NaN
 
-    private val tick = object : Runnable {
-        override fun run() {
-            refresh()
-            if (System.currentTimeMillis() < endTimeMs) {
-                handler.postDelayed(this, prefs.intervalSec.coerceAtLeast(20) * 1000L)
-            } else {
-                stopSelf()
-            }
-        }
+    // Jednorázově: zjistí odjezdy kolem, pošle jednu notifikaci na hodinky a skončí.
+    private val tick = Runnable {
+        refresh()
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -153,8 +149,7 @@ class DepartureService : Service() {
         )
         return Notification.Builder(this, CH_RUNNING)
             .setSmallIcon(R.drawable.ic_tram)
-            .setContentTitle("Odjezdy se obnovují")
-            .setContentText("Po dobu ${prefs.durationMin} min")
+            .setContentTitle("Zjišťuji odjezdy kolem…")
             .setContentIntent(openAppIntent())
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Zastavit", stopPi).build())
@@ -171,12 +166,11 @@ class DepartureService : Service() {
             .setStyle(Notification.BigTextStyle().bigText(text.body))
             .setContentIntent(openAppIntent())
             .setCategory(Notification.CATEGORY_STATUS)
-            .setOnlyAlertOnce(!prefs.repostEachTime)
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
             .build()
-        // Mi Fitness spolehlivě přeposílá hlavně NOVÉ notifikace, proto ji umíme smazat a poslat znovu.
-        if (prefs.repostEachTime) nm.cancel(ID_WATCH)
+        // Mi Fitness spolehlivě přeposílá hlavně NOVÉ notifikace, proto ji smažeme a pošleme znovu.
+        nm.cancel(ID_WATCH)
         nm.notify(ID_WATCH, n)
     }
 }

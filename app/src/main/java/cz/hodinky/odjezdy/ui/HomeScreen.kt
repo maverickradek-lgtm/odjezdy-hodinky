@@ -106,8 +106,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                TextButton(onClick = { CommuteService.start(ctx, s.watch.index) }, modifier = Modifier.padding(horizontal = 12.dp)) {
-                    Text("Poslat na hodinky a hlídat")
+                TextButton(onClick = { CommuteService.sendOnce(ctx, s.watch.index) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                    Text("Poslat na hodinky")
                 }
             }
         }

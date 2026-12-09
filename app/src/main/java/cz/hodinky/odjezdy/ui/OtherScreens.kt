@@ -174,7 +174,7 @@ fun SettingsScreen() {
 
         SectionLabel("Telefon a hodinky")
         WhiteCard {
-            SettingSwitch("Při změně znovu zavibrovat", "Nová notifikace při každé změně zpoždění", prefs.repostEachTime) { prefs.repostEachTime = it }
+            SettingSwitch("Hlásit změny na hodinky", "Zrušení, změna koleje nebo zpoždění o 3+ min. Jinak jen začátek hlídání a 10 min před odjezdem.", prefs.repostEachTime) { prefs.repostEachTime = it }
             TextButton(
                 onClick = { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) },
                 modifier = Modifier.padding(horizontal = 8.dp),

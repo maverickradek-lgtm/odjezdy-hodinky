@@ -15,7 +15,12 @@ import java.time.ZonedDateTime
 
 /**
  * Hlídání konkrétního vlaku: od [CommuteWatch.leadMin] minut před odjezdem každou minutu stáhne
- * tabuli odjezdů a aktualizuje notifikaci se skutečným časem odjezdu. Skončí, až vlak odjede.
+ * tabuli odjezdů a obnoví widget. Na hodinky (notifikací) posílá jen málokdy:
+ *  - jednou na začátku hlídání,
+ *  - jednou ~[REMINDER_MIN] minut před skutečným odjezdem,
+ *  - při zrušení, změně koleje nebo změně zpoždění o [DELAY_STEP_MIN]+ minuty (lze vypnout),
+ *  - na požádání tlačítkem v aplikaci ([sendOnce]).
+ * Mezi tím notifikaci vůbec nepřepisuje, aby ji Mi Fitness znovu nepřeposílal.
  */
 class CommuteService : Service() {
 
@@ -24,18 +29,33 @@ class CommuteService : Service() {
         private const val ID_RUNNING = 10
         private const val ID_WATCH_BASE = 20
         private const val INTERVAL_MS = 60_000L
+        private const val REMINDER_MIN = 10
+        private const val DELAY_STEP_MIN = 3
         const val ACTION_STOP = "cz.hodinky.odjezdy.COMMUTE_STOP"
+        const val ACTION_SEND_ONCE = "cz.hodinky.odjezdy.COMMUTE_SEND_ONCE"
 
         fun start(ctx: Context, watchIndex: Int) {
             ctx.startForegroundService(
                 Intent(ctx, CommuteService::class.java).putExtra(CommuteScheduler.EXTRA_WATCH, watchIndex)
             )
         }
+
+        /** Jednorázově pošle aktuální stav vlaku na hodinky (bez dalšího hlídání). */
+        fun sendOnce(ctx: Context, watchIndex: Int) {
+            ctx.startForegroundService(
+                Intent(ctx, CommuteService::class.java).setAction(ACTION_SEND_ONCE)
+                    .putExtra(CommuteScheduler.EXTRA_WATCH, watchIndex)
+            )
+        }
     }
 
     private class Job(val watch: CommuteWatch, val targetMs: Long, val endMs: Long) {
         var seen = false
-        var lastKey: String? = null
+        var posted = false
+        var reminded = false
+        var lastDelay: Int? = null
+        var lastPlatform: String? = null
+        var lastCanceled = false
     }
 
     private lateinit var thread: HandlerThread
@@ -48,11 +68,15 @@ class CommuteService : Service() {
             val now = System.currentTimeMillis()
             for ((idx, job) in jobs.toMap()) {
                 val done = try { refresh(job, now) } catch (e: Exception) {
+                    // Chybu (např. výpadek sítě) na hodinky neposíláme, příště to zkusíme znovu.
                     Log.w(TAG, "Hlídání selhalo", e)
-                    post(job, "${job.watch.label}: chyba", e.message ?: e.javaClass.simpleName, alert = false)
                     false
                 }
-                if (done || now > job.endMs) jobs.remove(idx)
+                if (done || now > job.endMs) {
+                    jobs.remove(idx)
+                    // Vlak odjel: notifikaci potichu uklidíme.
+                    getSystemService(NotificationManager::class.java)!!.cancel(ID_WATCH_BASE + idx)
+                }
             }
             if (jobs.isEmpty()) stopSelf() else handler.postDelayed(this, INTERVAL_MS)
         }
@@ -77,6 +101,21 @@ class CommuteService : Service() {
             return START_NOT_STICKY
         }
         val idx = intent?.getIntExtra(CommuteScheduler.EXTRA_WATCH, -1) ?: -1
+        if (intent?.action == ACTION_SEND_ONCE && idx in 0 until CommuteWatch.COUNT) {
+            handler.post {
+                try {
+                    sendCurrent(idx)
+                } catch (e: Exception) {
+                    Log.w(TAG, "Odeslání selhalo", e)
+                    post(idx, "Odjezdy: chyba", e.message ?: e.javaClass.simpleName)
+                }
+                if (jobs.isEmpty()) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    stopSelf()
+                }
+            }
+            return START_NOT_STICKY
+        }
         if (idx in 0 until CommuteWatch.COUNT) {
             val w = prefs.watch(idx)
             val now = ZonedDateTime.now(CommuteWatch.ZONE)
@@ -126,17 +165,71 @@ class CommuteService : Service() {
                 withAlerts.infotexts, now,
             ),
         )
-        // Zavibrovat jen při první zprávě nebo když se změní zpoždění / kolej / zrušení.
-        val alert = job.lastKey == null || job.lastKey != r.key
-        job.lastKey = r.key
-        post(job, r.title, r.body, alert)
         prefs.lastText = "${r.title}\n${r.body}"
-        return r.finished
+        if (r.finished) return true
+        if (shouldNotify(job, picked, now)) post(job.watch.index, r.title, r.body)
+        return false
     }
 
-    private fun post(job: Job, title: String, body: String, alert: Boolean) {
+    /** Rozhodne, jestli teď poslat zprávu na hodinky. Většinou ne. */
+    private fun shouldNotify(job: Job, train: GolemioClient.Departure?, now: Long): Boolean {
+        if (!job.posted) {
+            job.posted = true
+            remember(job, train)
+            return true
+        }
+        if (train == null) return false
+        val delay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
+        val minsLeft = (train.timeMs - now) / 60_000
+        var notify = false
+        if (prefs.repostEachTime) {
+            val prevDelay = job.lastDelay
+            if (train.canceled != job.lastCanceled) notify = true
+            if (!train.platform.isNullOrBlank() && job.lastPlatform != null && train.platform != job.lastPlatform) notify = true
+            if (!train.platform.isNullOrBlank() && job.lastPlatform == null && minsLeft <= REMINDER_MIN) notify = true
+            if (train.delayKnown && (prevDelay == null || kotlin.math.abs(delay - prevDelay) >= DELAY_STEP_MIN)) {
+                // Poprvé známé zpoždění hlásíme jen, když je opravdu nějaké.
+                if (prevDelay != null || delay >= DELAY_STEP_MIN) notify = true
+            }
+        }
+        if (!job.reminded && !train.canceled && minsLeft in 0..REMINDER_MIN.toLong()) {
+            job.reminded = true
+            notify = true
+        }
+        if (notify) {
+            if (minsLeft <= REMINDER_MIN) job.reminded = true
+            remember(job, train)
+        }
+        return notify
+    }
+
+    private fun remember(job: Job, train: GolemioClient.Departure?) {
+        if (train == null) return
+        job.lastCanceled = train.canceled
+        if (!train.platform.isNullOrBlank()) job.lastPlatform = train.platform
+        if (train.delayKnown) job.lastDelay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
+    }
+
+    /** Jednorázové odeslání aktuálního stavu (tlačítko v aplikaci). */
+    private fun sendCurrent(idx: Int) {
+        val w = prefs.watch(idx)
+        val now = System.currentTimeMillis()
+        val zNow = ZonedDateTime.now(CommuteWatch.ZONE)
+        var target = w.targetOn(zNow)
+        if (zNow.isAfter(target.plusMinutes(w.toleranceMin.toLong()))) target = target.plusDays(1)
+        val targetMs = target.toInstant().toEpochMilli()
+        val minutesAfter = (((targetMs - now) / 60_000).toInt() + w.toleranceMin + 5).coerceIn(20, 600)
+        val board = GolemioClient.board(prefs.apiKey, w.stopIds, minutesAfter = minutesAfter, limit = 60, minutesBefore = 30, includeCanceled = true)
+        val lines = w.lines.ifEmpty { board.departures.filter { w.matches(it) }.map { it.line }.distinct() }
+        val withAlerts = board.copy(infotexts = (PidAlerts.forLines(lines, now) + board.infotexts).distinct())
+        val r = CommuteFormatter.format(w, now, targetMs, withAlerts, false)
+        post(idx, r.title, r.body)
+    }
+
+    /** Pošle novou notifikaci (Mi Fitness ji přepošle na hodinky a ty zavibrují). */
+    private fun post(watchIndex: Int, title: String, body: String) {
         val nm = getSystemService(NotificationManager::class.java)!!
-        val id = ID_WATCH_BASE + job.watch.index
+        val id = ID_WATCH_BASE + watchIndex
         val n = Notification.Builder(this, "watch")
             .setSmallIcon(R.drawable.ic_tram)
             .setContentTitle(title)
@@ -149,12 +242,11 @@ class CommuteService : Service() {
                 )
             )
             .setCategory(Notification.CATEGORY_STATUS)
-            .setOnlyAlertOnce(!alert)
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
             .build()
         // Nová notifikace (zrušit + poslat) Mi Fitness spolehlivě přepošle na hodinky.
-        if (alert) nm.cancel(id)
+        nm.cancel(id)
         nm.notify(id, n)
     }
 
