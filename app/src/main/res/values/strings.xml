@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Odjezdy</string>
+    <string name="tile_label">Odjezdy</string>
+    <string name="widget_desc">Nejbližší vlak do práce nebo domů a problémy na trati</string>
+</resources>
