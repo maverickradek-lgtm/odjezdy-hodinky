@@ -94,7 +94,7 @@ fun AlertCard(title: String, text: String) {
             .padding(14.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFF8A5A00), modifier = Modifier.size(22.dp))
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = C.Warn, modifier = Modifier.size(22.dp))
         Column {
             Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = C.AlertInk)
             Text(text, fontSize = 14.sp, color = C.AlertInk, modifier = Modifier.padding(top = 2.dp))
@@ -139,7 +139,7 @@ fun DepartureRow(d: GolemioClient.Departure, subtitle: String, showDivider: Bool
         Text(
             when { d.canceled -> "zrušen"; !d.delayKnown -> "jízdní řád"; delay >= 1 -> "+$delay min"; else -> "včas" },
             fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            color = when { d.canceled -> C.Bad; !d.delayKnown -> C.InkSoft; delay >= 1 -> Color(0xFF8A5A00); else -> C.Ok },
+            color = when { d.canceled -> C.Bad; !d.delayKnown -> C.InkSoft; delay >= 1 -> C.Warn; else -> C.Ok },
         )
     }
     if (showDivider) androidx.compose.material3.HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = C.Divider)

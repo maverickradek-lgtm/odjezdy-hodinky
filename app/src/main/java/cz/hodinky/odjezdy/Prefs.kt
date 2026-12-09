@@ -45,6 +45,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("repost", true)
         set(v) = sp.edit().putBoolean("repost", v).apply()
 
+    /** Vzhled: "system", "light" nebo "dark". */
+    var theme: String
+        get() = sp.getString("theme", "system") ?: "system"
+        set(v) = sp.edit().putString("theme", v).apply()
+
     var showMetro: Boolean
         get() = sp.getBoolean("t_metro", true)
         set(v) = sp.edit().putBoolean("t_metro", v).apply()

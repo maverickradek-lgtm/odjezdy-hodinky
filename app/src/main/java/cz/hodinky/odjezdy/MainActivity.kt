@@ -7,7 +7,10 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import android.content.res.Configuration
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -55,13 +58,24 @@ class MainActivity : ComponentActivity() {
         TabItem(TAB_SETTINGS, "Nastavení", Icons.Filled.Settings),
     )
 
+    /** Barva ikon ve stavovém řádku podle zvoleného režimu. */
+    private fun applySystemBars() {
+        val t = android.graphics.Color.TRANSPARENT
+        val style = if (C.dark) SystemBarStyle.dark(t) else SystemBarStyle.light(t, t)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        C.mode = Prefs(this).theme
+        C.systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        applySystemBars()
         DepartureService.ensureChannels(this)
         intent?.getStringExtra(EXTRA_TAB)?.let { tab = it }
 
         setContent {
+            val dark = C.dark
+            LaunchedEffect(dark) { applySystemBars() }
             OdjezdyTheme {
                 Scaffold(
                     containerColor = C.Ground,

@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -169,6 +170,18 @@ fun SettingsScreen() {
                     visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = { prefs.apiKey = apiKey; scheduleText = CommuteScheduler.schedule(ctx) }) { Text("Uložit klíč") }
+            }
+        }
+
+        SectionLabel("Vzhled")
+        WhiteCard {
+            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("light" to "Světlý", "dark" to "Tmavý", "system" to "Podle systému").forEach { (id, label) ->
+                    val selected = C.mode == id
+                    val onClick = { C.mode = id; prefs.theme = id }
+                    if (selected) Button(onClick = onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp) }
+                    else OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp, color = C.Ink) }
+                }
             }
         }
 
