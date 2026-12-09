@@ -46,6 +46,19 @@ object C {
     val Divider get() = pick(0xFFE3E8EE, 0xFF263243)
 }
 
+private fun scheme() = (if (C.dark) darkColorScheme() else lightColorScheme()).copy(
+    primary = C.Primary,
+    onPrimary = Color.White,
+    background = C.Ground,
+    onBackground = C.Ink,
+    surface = C.Card,
+    onSurface = C.Ink,
+    surfaceVariant = C.Ground,
+    onSurfaceVariant = C.InkSoft,
+    outline = C.InkSoft,
+    error = C.Bad,
+)
+
 private val type = Typography(
     headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp),
     titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),

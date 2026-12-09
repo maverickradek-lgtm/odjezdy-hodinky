@@ -50,6 +50,11 @@ class Prefs(context: Context) {
         get() = sp.getString("theme", "system") ?: "system"
         set(v) = sp.edit().putString("theme", v).apply()
 
+    /** Vzhled widgetu: "light", "dark" nebo "clear" (průhledný). */
+    var widgetStyle: String
+        get() = sp.getString("widget_style", "light") ?: "light"
+        set(v) = sp.edit().putString("widget_style", v).apply()
+
     var showMetro: Boolean
         get() = sp.getBoolean("t_metro", true)
         set(v) = sp.edit().putBoolean("t_metro", v).apply()

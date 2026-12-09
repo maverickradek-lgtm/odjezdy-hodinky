@@ -109,10 +109,40 @@ class WidgetProvider : AppWidgetProvider() {
                     rv.setViewVisibility(R.id.w_alert_row, View.VISIBLE)
                 } else rv.setViewVisibility(R.id.w_alert_row, View.GONE)
             }
+            applyStyle(rv, Prefs(ctx).widgetStyle)
             rv.setOnClickPendingIntent(R.id.w_root, openApp(ctx, MainActivity.TAB_HOME, 1))
             rv.setOnClickPendingIntent(R.id.w_detail, openApp(ctx, MainActivity.TAB_HOME, 2))
             rv.setOnClickPendingIntent(R.id.w_search, openApp(ctx, MainActivity.TAB_SEARCH, 3))
             mgr.updateAppWidget(ids, rv)
+        }
+
+        private class Style(
+            val bg: Int, val btn: Int, val alertBg: Int,
+            val ink: Int, val soft: Int, val alertInk: Int, val alertIcon: Int, val btnInk: Int,
+        )
+
+        private fun styleOf(name: String) = when (name) {
+            "dark" -> Style(R.drawable.widget_bg_dark, R.drawable.btn_dark, R.drawable.alert_bg_dark,
+                0xFFE8EEF5.toInt(), 0xFF9AA8B8.toInt(), 0xFFF3D592.toInt(), 0xFFF2B440.toInt(), 0xFFE8EEF5.toInt())
+            "clear" -> Style(R.drawable.widget_bg_clear, R.drawable.btn_clear, R.drawable.alert_bg_clear,
+                0xFFFFFFFF.toInt(), 0xFFD5DDE6.toInt(), 0xFFFFE7A8.toInt(), 0xFFF2B440.toInt(), 0xFFFFFFFF.toInt())
+            else -> Style(R.drawable.widget_bg, R.drawable.btn_light, R.drawable.alert_bg,
+                0xFF0F1B2D.toInt(), 0xFF4A5868.toInt(), 0xFF5C3D00.toInt(), 0xFF8A5A00.toInt(), 0xFF0F1B2D.toInt())
+        }
+
+        private fun applyStyle(rv: RemoteViews, name: String) {
+            val st = styleOf(name)
+            rv.setInt(R.id.w_root, "setBackgroundResource", st.bg)
+            rv.setInt(R.id.w_detail, "setBackgroundResource", st.btn)
+            rv.setInt(R.id.w_alert_row, "setBackgroundResource", st.alertBg)
+            rv.setTextColor(R.id.w_detail, st.btnInk)
+            rv.setTextColor(R.id.w_time, st.ink)
+            rv.setTextColor(R.id.w_route, st.ink)
+            rv.setTextColor(R.id.w_header, st.soft)
+            rv.setTextColor(R.id.w_platform, st.soft)
+            rv.setTextColor(R.id.w_sched, st.soft)
+            rv.setTextColor(R.id.w_alert, st.alertInk)
+            rv.setTextColor(R.id.w_alert_icon, st.alertIcon)
         }
 
         private fun openApp(ctx: Context, tab: String, req: Int): PendingIntent =

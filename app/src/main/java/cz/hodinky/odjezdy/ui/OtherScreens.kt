@@ -40,6 +40,7 @@ import cz.hodinky.odjezdy.BuildConfig
 import cz.hodinky.odjezdy.CommuteScheduler
 import cz.hodinky.odjezdy.CommuteWatch
 import cz.hodinky.odjezdy.DepartureService
+import cz.hodinky.odjezdy.WidgetProvider
 import cz.hodinky.odjezdy.GolemioClient
 import cz.hodinky.odjezdy.LocationHelper
 import cz.hodinky.odjezdy.Prefs
@@ -173,15 +174,16 @@ fun SettingsScreen() {
             }
         }
 
-        SectionLabel("Vzhled")
+        SectionLabel("Vzhled aplikace")
         WhiteCard {
-            Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("light" to "Světlý", "dark" to "Tmavý", "system" to "Podle systému").forEach { (id, label) ->
-                    val selected = C.mode == id
-                    val onClick = { C.mode = id; prefs.theme = id }
-                    if (selected) Button(onClick = onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp) }
-                    else OutlinedButton(onClick = onClick, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp, color = C.Ink) }
-                }
+            ChoiceRow(listOf("light" to "Světlý", "dark" to "Tmavý", "system" to "Podle systému"), C.mode) { C.mode = it; prefs.theme = it }
+        }
+
+        SectionLabel("Vzhled widgetu")
+        WhiteCard {
+            var ws by remember { mutableStateOf(prefs.widgetStyle) }
+            ChoiceRow(listOf("light" to "Světlý", "dark" to "Tmavý", "clear" to "Průhledný"), ws) {
+                ws = it; prefs.widgetStyle = it; WidgetProvider.refreshAll(ctx)
             }
         }
 
@@ -225,6 +227,16 @@ fun SettingsScreen() {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ChoiceRow(options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (id, label) ->
+            if (selected == id) Button(onClick = { onPick(id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp) }
+            else OutlinedButton(onClick = { onPick(id) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 4.dp)) { Text(label, maxLines = 1, fontSize = 13.sp, color = C.Ink) }
         }
     }
 }
