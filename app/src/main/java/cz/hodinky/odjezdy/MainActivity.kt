@@ -36,6 +36,14 @@ import cz.hodinky.odjezdy.ui.NearbyScreen
 import cz.hodinky.odjezdy.ui.OdjezdyTheme
 import cz.hodinky.odjezdy.ui.SearchScreen
 import cz.hodinky.odjezdy.ui.SettingsScreen
+import cz.hodinky.odjezdy.ui.JourneyDetailScreen
+import cz.hodinky.odjezdy.ui.MainNav
+import cz.hodinky.odjezdy.ui.Nav
+import cz.hodinky.odjezdy.ui.Screen
+import cz.hodinky.odjezdy.ui.StopBoardScreen
+import cz.hodinky.odjezdy.ui.TripScreen
+import androidx.activity.compose.BackHandler
+import androidx.compose.runtime.key
 
 class MainActivity : ComponentActivity() {
 
@@ -72,6 +80,7 @@ class MainActivity : ComponentActivity() {
         applySystemBars()
         DepartureService.ensureChannels(this)
         intent?.getStringExtra(EXTRA_TAB)?.let { tab = it }
+        MainNav.goSearch = { tab = TAB_SEARCH }
 
         setContent {
             val dark = C.dark
@@ -84,7 +93,7 @@ class MainActivity : ComponentActivity() {
                             tabs.forEach { t ->
                                 NavigationBarItem(
                                     selected = tab == t.id,
-                                    onClick = { tab = t.id },
+                                    onClick = { tab = t.id; Nav.clear() },
                                     icon = { Icon(t.icon, contentDescription = null) },
                                     label = { Text(t.label) },
                                     colors = NavigationBarItemDefaults.colors(selectedIconColor = C.Primary, selectedTextColor = C.Primary),
@@ -94,11 +103,18 @@ class MainActivity : ComponentActivity() {
                     },
                 ) { pad ->
                     Box(Modifier.fillMaxSize().padding(pad)) {
-                        when (tab) {
-                            TAB_SEARCH -> SearchScreen()
-                            TAB_NEARBY -> NearbyScreen()
-                            TAB_SETTINGS -> SettingsScreen()
-                            else -> HomeScreen(onOpenSettings = { tab = TAB_SETTINGS })
+                        val top = Nav.stack.lastOrNull()
+                        BackHandler(enabled = top != null) { Nav.back() }
+                        when (top) {
+                            is Screen.Trip -> key(top) { TripScreen(top) }
+                            is Screen.JourneyDetail -> key(top) { JourneyDetailScreen(top.journey) }
+                            is Screen.StopBoard -> key(top) { StopBoardScreen(top.group) }
+                            null -> when (tab) {
+                                TAB_SEARCH -> SearchScreen()
+                                TAB_NEARBY -> NearbyScreen()
+                                TAB_SETTINGS -> SettingsScreen()
+                                else -> HomeScreen(onOpenSettings = { tab = TAB_SETTINGS })
+                            }
                         }
                     }
                 }
@@ -114,7 +130,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_TAB)?.let { tab = it }
+        intent.getStringExtra(EXTRA_TAB)?.let { tab = it; Nav.clear() }
     }
 
     private fun askPermissions() {

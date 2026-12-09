@@ -52,6 +52,9 @@ class Timetable private constructor(
     val stopPatPos: IntArray
     val groupStops: Array<IntArray>
     private val stopIndex: Map<String, Int>
+    /** Vzor (sekvence zastávek), ke kterému spoj patří. */
+    val tripPattern: IntArray
+    private val tripIndex: Map<String, Int>
     private val groupKey: Array<String>
 
     init {
@@ -76,12 +79,30 @@ class Timetable private constructor(
         groupStops = Array(groupName.size) { gl[it].toIntArray() }
         stopIndex = HashMap<String, Int>(stopCount * 2).also { m -> stopId.forEachIndexed { i, s -> m[s] = i } }
         groupKey = Array(groupName.size) { normalize(groupName[it]) }
+        tripPattern = IntArray(tripId.size)
+        for (p in 0 until patternCount) for (t in tripRange(p)) tripPattern[t] = p
+        tripIndex = HashMap<String, Int>(tripId.size * 2).also { m -> tripId.forEachIndexed { i, s -> m[s] = i } }
     }
 
     fun depAt(trip: Int, pos: Int): Int = dep[tripTimeStart[trip] + pos].toInt() and 0xFFFF
     fun arrAt(trip: Int, pos: Int): Int = depAt(trip, pos) - (dwell[tripTimeStart[trip] + pos].toInt() and 0xFF)
     fun runsOn(trip: Int, dayIndex: Int): Boolean = dayIndex in 0 until days && (tripMask[trip] ushr dayIndex) and 1 == 1
     fun stopByGtfsId(id: String): Int? = stopIndex[id]
+    fun tripByGtfsId(id: String): Int? = tripIndex[id]
+    fun groupOfName(name: String): Int? = groupName.indexOf(name).takeIf { it >= 0 }
+
+    /** Nejbližší skupiny zastávek k poloze (do [maxM] metrů), s pěší vzdáleností. */
+    fun nearestStops(lat: Double, lon: Double, maxM: Int = 800, limit: Int = 25): Map<Int, Int> {
+        val res = ArrayList<Pair<Int, Double>>()
+        val cosLat = Math.cos(Math.toRadians(lat))
+        for (s in 0 until stopCount) {
+            val dy = (stopLat[s] - lat) * 111_320.0
+            val dx = (stopLon[s] - lon) * 111_320.0 * cosLat
+            val d = Math.sqrt(dx * dx + dy * dy)
+            if (d <= maxM) res += s to d
+        }
+        return res.sortedBy { it.second }.take(limit).associate { (s, d) -> s to ((d * 1.3 / 1.2 / 60).toInt() + 1) }
+    }
     fun tripRange(p: Int): IntRange = patTripStart[p] until patTripStart[p + 1]
 
     /** Druhy dopravy ve skupině (bitová maska podle GTFS route_type). */

@@ -30,7 +30,7 @@ data class Place(val stops: Map<Int, Int>)
  * Vyhledávání spojení algoritmem RAPTOR (Delling a kol., 2012) nad [Timetable].
  * Hledá nejdřívější příjezd pro 0–[MAX_RIDES]-1 přestupů a vrací Paretovsky optimální spojení.
  */
-class Raptor(private val tt: Timetable) {
+class Raptor(val tt: Timetable) {
 
     companion object {
         const val MAX_RIDES = 6

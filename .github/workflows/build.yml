@@ -2,7 +2,6 @@ name: Sestavení a vydání
 
 on:
   push:
-    branches: [main]
     paths-ignore:
       - ".github/workflows/timetable.yml"
       - "tools/**"
@@ -53,8 +52,16 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
 
+      - name: Uložit APK z vývojové větve
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/release/app-release.apk
+          retention-days: 7
+
       - name: Vydat release
-        if: env.NO_RELEASE != '1'
+        if: github.ref == 'refs/heads/main' && env.NO_RELEASE != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

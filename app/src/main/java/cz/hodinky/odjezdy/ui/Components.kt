@@ -2,6 +2,7 @@ package cz.hodinky.odjezdy.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -115,9 +116,11 @@ fun WhiteCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 /** Řádek s odjezdem v seznamu. */
 @Composable
-fun DepartureRow(d: GolemioClient.Departure, subtitle: String, showDivider: Boolean) {
+fun DepartureRow(d: GolemioClient.Departure, subtitle: String, showDivider: Boolean, onClick: (() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         LineBadge(d.line, d.routeType)

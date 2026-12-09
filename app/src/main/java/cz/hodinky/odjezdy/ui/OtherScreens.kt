@@ -50,41 +50,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// ---------------------------------------------------------------- Spojení
-
-@Composable
-fun SearchScreen() {
-    val ctx = LocalContext.current
-    var from by remember { mutableStateOf("Mirošovice u Prahy") }
-    var to by remember { mutableStateOf("") }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Text("Spojení", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
-        WhiteCard(Modifier.padding(top = 12.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(from, { from = it }, label = { Text("Odkud") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(to, { to = it }, label = { Text("Kam") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { val f = from; from = to; to = f }, modifier = Modifier.weight(1f).height(48.dp)) { Text("Prohodit") }
-                    Button(
-                        onClick = {
-                            val url = "https://idos.cz/pid/spojeni/?f=" + Uri.encode(from) + "&t=" + Uri.encode(to)
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                        },
-                        enabled = from.isNotBlank() && to.isNotBlank(),
-                        modifier = Modifier.weight(1f).height(48.dp),
-                    ) { Text("Hledat") }
-                }
-            }
-        }
-        Text(
-            "Vlastní vyhledávání se živými daty PID připravuji. Zatím se hledání otevře v IDOS (PID).",
-            color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(20.dp),
-        )
-    }
-}
-
-// ---------------------------------------------------------------- Okolí
-
 @Composable
 fun NearbyScreen() {
     val ctx = LocalContext.current
@@ -133,7 +98,9 @@ fun NearbyScreen() {
                 if (list.isEmpty()) Text("Nic v příští hodině", color = C.InkSoft, modifier = Modifier.padding(16.dp))
                 list.forEachIndexed { i, d ->
                     val m = ((d.timeMs - now) / 60_000).toInt()
-                    DepartureRow(d, "${d.headsign} · " + (if (m <= 0) "teď" else "za $m min"), i < list.lastIndex)
+                    DepartureRow(d, "${d.headsign} · " + (if (m <= 0) "teď" else "za $m min"), i < list.lastIndex) {
+                        d.tripId?.let { Nav.open(Screen.Trip(it, d.stopId, d.scheduledMs, d.stopId, null)) }
+                    }
                 }
             }
         }

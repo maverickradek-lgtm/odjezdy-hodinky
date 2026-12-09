@@ -25,6 +25,8 @@ object GolemioClient {
         /** true = Golemio zná aktuální zpoždění (vlak jede a je sledovaný). */
         val delayKnown: Boolean = delayMin != null,
         val canceled: Boolean = false,
+        /** GTFS id spoje (shodné s jízdním řádem PID). */
+        val tripId: String? = null,
     )
 
     data class Board(val departures: List<Departure>, val infotexts: List<String>)
@@ -114,6 +116,7 @@ object GolemioClient {
                 tripName = trip.str("short_name"),
                 delayKnown = delayMin != null,
                 canceled = canceled,
+                tripId = trip.str("id"),
             )
         }
         return out

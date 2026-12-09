@@ -88,6 +88,12 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             s == null -> Spacer(Modifier.height(200.dp))
             else -> {
                 HeroCard(s, nowMs)
+                val tr = s.train
+                if (tr?.tripId != null) {
+                    TextButton(onClick = { Nav.open(Screen.Trip(tr.tripId, tr.stopId, tr.scheduledMs, tr.stopId, null)) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text("Detail vlaku a poloha ›")
+                    }
+                }
                 if (s.error != null) {
                     Spacer(Modifier.height(12.dp))
                     AlertCard("Nepodařilo se načíst data", s.error)
@@ -101,7 +107,9 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     SectionLabel("Další vlaky")
                     WhiteCard {
                         s.next.forEachIndexed { i, d ->
-                            DepartureRow(d, listOfNotNull(d.headsign, d.platform?.let { "kolej $it" }).joinToString(" · "), i < s.next.lastIndex)
+                            DepartureRow(d, listOfNotNull(d.headsign, d.platform?.let { "kolej $it" }).joinToString(" · "), i < s.next.lastIndex) {
+                                d.tripId?.let { Nav.open(Screen.Trip(it, d.stopId, d.scheduledMs, d.stopId, null)) }
+                            }
                         }
                     }
                 }
