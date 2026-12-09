@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -149,6 +150,13 @@ fun StopField(
             { text = it; if (value != null && it != value.label) onPick(null) },
             label = { Text(label) },
             singleLine = true,
+            trailingIcon = if (text.isNotEmpty()) {
+                {
+                    IconButton(onClick = { text = ""; onPick(null) }) {
+                        Icon(Icons.Filled.Clear, contentDescription = "Vymazat", tint = C.Bad)
+                    }
+                }
+            } else null,
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         )
         val showList = focused && (value == null || text != value.label)
@@ -216,6 +224,7 @@ fun SearchScreen() {
         val table = st.tt ?: return
         st.busy = true
         st.message = null
+        if (!from.myLocation && !to.myLocation) saveRecent(prefs, from.label, to.label)
         scope.launch {
             try {
                 val origin: Place = if (from.myLocation) {
@@ -239,7 +248,6 @@ fun SearchScreen() {
                 }
                 st.results = if (append) (st.results + found).distinctBy { j -> j.legs.map { it.toString() } } else found
                 if (st.results.isEmpty()) st.message = "Spojení nenalezeno (hledám v síti PID na 24 hodin dopředu)."
-                if (!from.myLocation && !to.myLocation) saveRecent(prefs, from.label, to.label)
                 st.busy = false
                 if (prefs.apiKey.isNotBlank()) {
                     val live = withContext(Dispatchers.IO) {
@@ -294,23 +302,30 @@ fun SearchScreen() {
         }
 
         // Nedávná hledání
-        val rec = remember(st.results) { recent(prefs) }
-        if (tt != null && rec.isNotEmpty() && st.results.isEmpty()) {
-            SectionLabel("Nedávná hledání")
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                rec.forEach { (a, b) ->
-                    Text(
-                        "$a → $b", fontSize = 13.sp, maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(C.Card).clickable {
-                            val ga = tt.groupOfName(a); val gb = tt.groupOfName(b)
-                            if (ga != null && gb != null) {
-                                st.from = PlaceSel(a, ga); st.to = PlaceSel(b, gb); st.live = emptyMap(); runSearch()
-                            }
-                        }.padding(horizontal = 14.dp, vertical = 9.dp),
-                    )
+        val historyBlock: @Composable () -> Unit = {
+            val rec = remember(st.results, st.from, st.to) { recent(prefs) }
+            if (tt != null && rec.isNotEmpty()) {
+                SectionLabel("Historie hledání")
+                WhiteCard {
+                    rec.forEachIndexed { i, (a, b) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                val ga = tt.groupOfName(a); val gb = tt.groupOfName(b)
+                                if (ga != null && gb != null) {
+                                    st.from = PlaceSel(a, ga); st.to = PlaceSel(b, gb); st.live = emptyMap(); runSearch()
+                                }
+                            }.padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("🕘", fontSize = 14.sp, modifier = Modifier.padding(end = 10.dp))
+                            Text("$a → $b", fontSize = 15.sp, color = C.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        }
+                        if (i < rec.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = C.Divider)
+                    }
                 }
             }
         }
+        if (st.results.isEmpty()) historyBlock()
 
         if (tt == null && st.message == null) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -335,6 +350,7 @@ fun SearchScreen() {
             TextButton(onClick = { runSearch(append = true) }, enabled = !st.busy, modifier = Modifier.padding(horizontal = 12.dp)) {
                 Text("Další spojení")
             }
+            historyBlock()
         }
 
         // Odjezdová tabule libovolné zastávky
