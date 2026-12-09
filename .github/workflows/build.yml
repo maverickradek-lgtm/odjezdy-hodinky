@@ -29,8 +29,9 @@ jobs:
           KEY_PW: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_B64" ]; then
-            echo "::error::Chybí secret SIGNING_KEYSTORE_B64 – bez něj by aktualizace nešly nainstalovat přes stávající aplikaci."
-            exit 1
+            echo "::warning::Chybí secret SIGNING_KEYSTORE_B64 – sestavím jen kontrolně, bez vydání."
+            echo "NO_RELEASE=1" >> "$GITHUB_ENV"
+            exit 0
           fi
           echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           {
@@ -49,6 +50,7 @@ jobs:
           ./gradlew --no-daemon assembleRelease
 
       - name: Vydat release
+        if: env.NO_RELEASE != '1'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
