@@ -3,6 +3,10 @@ name: Sestavení a vydání
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - ".github/workflows/timetable.yml"
+      - "tools/**"
+      - "**.md"
   workflow_dispatch:
 
 permissions:

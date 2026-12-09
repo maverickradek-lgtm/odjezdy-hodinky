@@ -1,0 +1,33 @@
+name: Jízdní řády PID
+
+# Každé ráno připraví kompaktní jízdní řád PID pro vyhledávání spojení v aplikaci.
+# Data PID vznikají mezi 4:00 a 4:30 SEČ; běh v 4:50 UTC (5:50 SEČ / 6:50 SELČ) i ve 14:50 UTC pro jistotu.
+on:
+  schedule:
+    - cron: "50 4 * * *"
+    - cron: "50 14 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  timetable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stáhnout PID GTFS
+        run: |
+          curl -fsSL --retry 3 -o PID_GTFS.zip https://data.pid.cz/PID_GTFS.zip
+          unzip -q PID_GTFS.zip -d gtfs -x shapes.txt
+      - name: Připravit jízdní řád
+        run: python3 tools/build_timetable.py gtfs timetable.bin.gz
+      - name: Zveřejnit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Předběžné vydání, aby ho aplikace nebrala jako novou verzi sebe sama.
+          if ! gh release view timetable >/dev/null 2>&1; then
+            gh release create timetable --prerelease --title "Jízdní řády PID" --notes "Automaticky aktualizováno každý den."
+          fi
+          gh release upload timetable timetable.bin.gz --clobber
