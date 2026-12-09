@@ -44,11 +44,7 @@ object CommuteRepository {
     fun load(ctx: Context, watch: CommuteWatch, targetMs: Long, nowMs: Long = System.currentTimeMillis()): CommuteStatus {
         val prefs = Prefs(ctx)
         return try {
-            val minutesAfter = (((targetMs - nowMs) / 60_000).toInt() + watch.toleranceMin + 60).coerceIn(30, 4000)
-            val board = GolemioClient.board(
-                prefs.apiKey, watch.stopIds,
-                minutesAfter = minutesAfter, limit = 80, minutesBefore = 30, includeCanceled = true,
-            )
+            val board = CommuteWindow.board(prefs.apiKey, watch, targetMs, nowMs, extraAfterMin = 60)
             val lines = watch.lines.ifEmpty { board.departures.filter { watch.matches(it) }.map { it.line }.distinct() }
             val alerts = (PidAlerts.forLines(lines, nowMs) + board.infotexts).distinct()
             val train = CommuteFormatter.pick(watch, targetMs, board.departures)
@@ -66,5 +62,21 @@ object CommuteRepository {
     fun loadCurrent(ctx: Context): CommuteStatus? {
         val (w, target) = currentWatch(Prefs(ctx)) ?: return null
         return load(ctx, w, target.toInstant().toEpochMilli())
+    }
+}
+
+/**
+ * Tabule odjezdů kolem plánovaného času sledovaného vlaku. Na velkých nádražích (Praha hl. n. ~45 odjezdů/h)
+ * by okno počítané od „teď“ s malým limitem vlak vůbec nezachytilo.
+ */
+object CommuteWindow {
+    fun board(apiKey: String, watch: CommuteWatch, targetMs: Long, nowMs: Long, extraAfterMin: Int = 20): GolemioClient.Board {
+        val startMs = maxOf(nowMs - 5 * 60_000L, targetMs - (watch.toleranceMin + 5) * 60_000L)
+        val endMs = targetMs + (watch.toleranceMin + extraAfterMin) * 60_000L
+        val after = ((endMs - startMs) / 60_000).toInt().coerceIn(10, 4000)
+        return GolemioClient.board(
+            apiKey, watch.stopIds,
+            minutesAfter = after, limit = 400, minutesBefore = 0, includeCanceled = true, timeFromMs = startMs,
+        )
     }
 }

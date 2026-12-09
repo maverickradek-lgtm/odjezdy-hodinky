@@ -44,12 +44,19 @@ object GolemioClient {
         limit: Int = 80,
         minutesBefore: Int = 0,
         includeCanceled: Boolean = false,
+        /** Začátek okna místo „teď“ (např. kolem plánovaného odjezdu sledovaného vlaku). */
+        timeFromMs: Long? = null,
     ): Board {
         if (apiKey.isBlank()) throw ApiException("Chybí API klíč Golemio (zadej ho v aplikaci)")
         val query = buildString {
             ids.take(100).forEach { append("ids%5B%5D=").append(URLEncoder.encode(it, "UTF-8")).append('&') }
             append("minutesBefore=$minutesBefore&minutesAfter=$minutesAfter&limit=$limit&mode=departures&order=real")
             if (!includeCanceled) append("&skip=canceled")
+            timeFromMs?.let {
+                val t = java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.of("Europe/Prague")).toLocalDateTime()
+                val txt = t.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"))
+                append("&timeFrom=").append(URLEncoder.encode(txt, "UTF-8"))
+            }
         }
         val conn = URL("$BASE?$query").openConnection() as HttpURLConnection
         conn.connectTimeout = 10000

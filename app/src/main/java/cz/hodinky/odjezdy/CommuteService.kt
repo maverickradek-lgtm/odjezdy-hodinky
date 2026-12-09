@@ -142,11 +142,7 @@ class CommuteService : Service() {
 
     /** Vrací true, když je hlídání hotové. */
     private fun refresh(job: Job, now: Long): Boolean {
-        val minutesAfter = (((job.targetMs - now) / 60_000).toInt() + job.watch.toleranceMin + 5).coerceIn(20, 600)
-        val board = GolemioClient.board(
-            prefs.apiKey, job.watch.stopIds,
-            minutesAfter = minutesAfter, limit = 60, minutesBefore = 30, includeCanceled = true,
-        )
+        val board = CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now)
         // Mimořádnosti PID pro sledované linky (např. S9) – přidáme k textům z tabule odjezdů.
         val lines = job.watch.lines.ifEmpty {
             board.departures.filter { job.watch.matches(it) }.map { it.line }.distinct()
@@ -218,8 +214,7 @@ class CommuteService : Service() {
         var target = w.targetOn(zNow)
         if (zNow.isAfter(target.plusMinutes(w.toleranceMin.toLong()))) target = target.plusDays(1)
         val targetMs = target.toInstant().toEpochMilli()
-        val minutesAfter = (((targetMs - now) / 60_000).toInt() + w.toleranceMin + 5).coerceIn(20, 600)
-        val board = GolemioClient.board(prefs.apiKey, w.stopIds, minutesAfter = minutesAfter, limit = 60, minutesBefore = 30, includeCanceled = true)
+        val board = CommuteWindow.board(prefs.apiKey, w, targetMs, now)
         val lines = w.lines.ifEmpty { board.departures.filter { w.matches(it) }.map { it.line }.distinct() }
         val withAlerts = board.copy(infotexts = (PidAlerts.forLines(lines, now) + board.infotexts).distinct())
         val r = CommuteFormatter.format(w, now, targetMs, withAlerts, false)
