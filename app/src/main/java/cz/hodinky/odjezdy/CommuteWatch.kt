@@ -36,6 +36,12 @@ data class CommuteWatch(
         val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
         const val COUNT = 2
 
+        /**
+         * Doplňková kontrola „jede přes / do“ podle jízdního řádu (nastavuje [CommuteTrains]):
+         * vrací true, když spoj po této zastávce staví ve stanici, jejíž název obsahuje dané slovo.
+         */
+        @Volatile var via: ((GolemioClient.Departure, String) -> Boolean)? = null
+
         fun defaults(index: Int): CommuteWatch = when (index) {
             0 -> CommuteWatch(
                 0, true, "Ráno do Prahy", listOf("U1863Z301"), LocalTime.of(6, 25),
@@ -66,7 +72,7 @@ data class CommuteWatch(
         if (lines.isNotEmpty() && lines.none { it.equals(d.line, ignoreCase = true) }) return false
         val incl = words(headsignInclude)
         val excl = words(headsignExclude)
-        if (incl.isNotEmpty() && incl.none { d.headsign.contains(it, ignoreCase = true) }) return false
+        if (incl.isNotEmpty() && incl.none { w -> d.headsign.contains(w, ignoreCase = true) || via?.invoke(d, w) == true }) return false
         if (excl.any { d.headsign.contains(it, ignoreCase = true) }) return false
         return true
     }

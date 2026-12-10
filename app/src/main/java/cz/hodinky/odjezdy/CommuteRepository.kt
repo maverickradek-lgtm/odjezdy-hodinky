@@ -44,7 +44,10 @@ object CommuteRepository {
     fun load(ctx: Context, watch: CommuteWatch, targetMs: Long, nowMs: Long = System.currentTimeMillis()): CommuteStatus {
         val prefs = Prefs(ctx)
         return try {
-            val board = CommuteWindow.board(prefs.apiKey, watch, targetMs, nowMs, extraAfterMin = 60)
+            val board = CommuteTrains.withWatched(
+                ctx, prefs.apiKey, watch, targetMs,
+                CommuteWindow.board(prefs.apiKey, watch, targetMs, nowMs, extraAfterMin = 60),
+            )
             val lines = watch.lines.ifEmpty { board.departures.filter { watch.matches(it) }.map { it.line }.distinct() }
             val alerts = (PidAlerts.forLines(lines, nowMs) + board.infotexts).distinct()
             val train = CommuteFormatter.pick(watch, targetMs, board.departures)

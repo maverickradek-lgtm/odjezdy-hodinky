@@ -258,7 +258,7 @@ private fun WatchEditor(w: CommuteWatch, onSave: (CommuteWatch) -> Unit) {
                 OutlinedTextField(stops, { stops = it }, label = { Text("Zastávka (GTFS id)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(lines, { lines = it }, label = { Text("Linky") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(incl, { incl = it }, label = { Text("Cíl obsahuje") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(incl, { incl = it }, label = { Text("Jede přes / do") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(excl, { excl = it }, label = { Text("Cíl neobsahuje") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
                 Button(onClick = { onSave(read(w, enabled, label, time, stops, lines, incl, excl, lead)); saved = true }) { Text("Uložit") }
