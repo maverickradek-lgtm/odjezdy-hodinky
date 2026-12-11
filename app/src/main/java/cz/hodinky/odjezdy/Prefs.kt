@@ -55,6 +55,11 @@ class Prefs(context: Context) {
         get() = sp.getString("widget_style", "light") ?: "light"
         set(v) = sp.edit().putString("widget_style", v).apply()
 
+    /** Instalovat nové verze automaticky na pozadí. */
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("auto_update", true)
+        set(v) = sp.edit().putBoolean("auto_update", v).apply()
+
     var showMetro: Boolean
         get() = sp.getBoolean("t_metro", true)
         set(v) = sp.edit().putBoolean("t_metro", v).apply()

@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Instalace aktualizací stažených z GitHubu (uživatel vždy potvrzuje). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Aktualizace sebe sama bez potvrzení (Android 12+, když aplikaci naposledy nainstalovala ona sama). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Přesný budík pro ranní/odpolední hlídání vlaku (aplikace se instaluje mimo Google Play). -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission
@@ -80,6 +82,11 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_commute_info" />
         </receiver>
+
+        <service
+            android:name=".UpdateJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <receiver
             android:name=".InstallResultReceiver"

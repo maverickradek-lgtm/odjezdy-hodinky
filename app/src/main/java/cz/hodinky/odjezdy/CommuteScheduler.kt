@@ -96,6 +96,7 @@ class CommuteAlarmReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         CommuteScheduler.schedule(context)
+        UpdateJobService.schedule(context)
         CommuteScheduler.activeNow(Prefs(context)).forEach { CommuteService.start(context, it.index) }
     }
 }

@@ -167,6 +167,14 @@ fun SettingsScreen() {
         WhiteCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Verze ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", fontWeight = FontWeight.SemiBold)
+                var auto by remember { mutableStateOf(prefs.autoUpdate) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Aktualizovat automaticky", fontSize = 15.sp)
+                        Text("Na pozadí, mimo hlídání vlaků", fontSize = 13.sp, color = C.InkSoft)
+                    }
+                    Switch(auto, { auto = it; prefs.autoUpdate = it; cz.hodinky.odjezdy.UpdateJobService.schedule(ctx) })
+                }
                 if (!UpdateChecker.isConfigured()) {
                     Text("Aktualizace přes internet nejsou v této verzi zapnuté.", color = C.InkSoft, fontSize = 13.sp)
                 } else {

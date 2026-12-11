@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
 
         askPermissions()
         CommuteScheduler.schedule(this)
+        UpdateJobService.schedule(this)
         if (Prefs(this).apiKey.isNotBlank()) {
             CommuteScheduler.activeNow(Prefs(this)).forEach { CommuteService.start(this, it.index) }
         }
