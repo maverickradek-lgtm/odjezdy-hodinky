@@ -51,11 +51,14 @@ object CommuteFormatter {
         val delay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
         val minsLeft = ((train.timeMs - nowMs) / 60_000).toInt()
 
+        val plat = train.platform?.takeIf { it.isNotBlank() }?.let { " · kol. $it" } ?: ""
         val title = when {
             train.canceled -> "${train.line} $sched ZRUŠEN"
-            !train.delayKnown -> "${train.line} $sched (zatím bez polohy)"
-            delay >= 1 -> "${train.line} $real (+$delay) místo $sched"
-            else -> "${train.line} $sched včas"
+            !train.delayKnown && train.estimateNote != null && delay >= 1 -> "${train.line} ~$real (odhad +$delay) místo $sched$plat"
+            !train.delayKnown && train.estimateNote != null -> "${train.line} $sched asi včas$plat"
+            !train.delayKnown -> "${train.line} $sched (zatím bez polohy)$plat"
+            delay >= 1 -> "${train.line} $real (+$delay) místo $sched$plat"
+            else -> "${train.line} $sched včas$plat"
         }
         sb.append(train.tripName ?: train.line).append(" → ").append(train.headsign).append('\n')
         if (!train.canceled) {
@@ -63,10 +66,11 @@ object CommuteFormatter {
             if (!train.platform.isNullOrBlank()) sb.append(", kolej ").append(train.platform)
             sb.append('\n')
         }
+        train.estimateNote?.let { sb.append(it).append('\n') }
         others.firstOrNull()?.let { sb.append("Další: ").append(alt(it)).append('\n') }
         appendInfo(sb, board.infotexts)
 
-        val key = listOf(train.canceled, train.delayKnown, delay, train.platform ?: "").joinToString("|")
+        val key = listOf(train.canceled, train.delayKnown, delay, train.platform ?: "", train.estimateNote != null).joinToString("|")
         // Hotovo, až vlak odjede (2 min po skutečném odjezdu).
         val finished = !train.canceled && nowMs > train.timeMs + 2 * 60_000
         return Result(title, sb.toString().trim(), key, finished)

@@ -27,6 +27,8 @@ object GolemioClient {
         val canceled: Boolean = false,
         /** GTFS id spoje (shodné s jízdním řádem PID). */
         val tripId: String? = null,
+        /** Odhad zpoždění podle přijíždějící soupravy (vlak sám ještě nejede). */
+        val estimateNote: String? = null,
     )
 
     data class Board(val departures: List<Departure>, val infotexts: List<String>)

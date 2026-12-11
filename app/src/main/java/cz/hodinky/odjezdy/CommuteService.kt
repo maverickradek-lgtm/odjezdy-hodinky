@@ -142,7 +142,8 @@ class CommuteService : Service() {
 
     /** Vrací true, když je hlídání hotové. */
     private fun refresh(job: Job, now: Long): Boolean {
-        val board = CommuteTrains.withWatched(this, prefs.apiKey, job.watch, job.targetMs, CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now))
+        val board = CommuteTrains.withWatched(this, prefs.apiKey, job.watch, job.targetMs,
+            runCatching { CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now) }.getOrElse { GolemioClient.Board(emptyList(), emptyList()) })
         // Mimořádnosti PID pro sledované linky (např. S9) – přidáme k textům z tabule odjezdů.
         val lines = job.watch.lines.ifEmpty {
             board.departures.filter { job.watch.matches(it) }.map { it.line }.distinct()
@@ -182,8 +183,8 @@ class CommuteService : Service() {
             val prevDelay = job.lastDelay
             if (train.canceled != job.lastCanceled) notify = true
             if (!train.platform.isNullOrBlank() && job.lastPlatform != null && train.platform != job.lastPlatform) notify = true
-            if (!train.platform.isNullOrBlank() && job.lastPlatform == null && minsLeft <= REMINDER_MIN) notify = true
-            if (train.delayKnown && (prevDelay == null || kotlin.math.abs(delay - prevDelay) >= DELAY_STEP_MIN)) {
+            if (!train.platform.isNullOrBlank() && job.lastPlatform == null) notify = true
+            if ((train.delayKnown || train.estimateNote != null) && (prevDelay == null || kotlin.math.abs(delay - prevDelay) >= DELAY_STEP_MIN)) {
                 // Poprvé známé zpoždění hlásíme jen, když je opravdu nějaké.
                 if (prevDelay != null || delay >= DELAY_STEP_MIN) notify = true
             }
@@ -203,7 +204,7 @@ class CommuteService : Service() {
         if (train == null) return
         job.lastCanceled = train.canceled
         if (!train.platform.isNullOrBlank()) job.lastPlatform = train.platform
-        if (train.delayKnown) job.lastDelay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
+        if (train.delayKnown || train.estimateNote != null) job.lastDelay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
     }
 
     /** Jednorázové odeslání aktuálního stavu (tlačítko v aplikaci). */
@@ -214,7 +215,8 @@ class CommuteService : Service() {
         var target = w.targetOn(zNow)
         if (zNow.isAfter(target.plusMinutes(w.toleranceMin.toLong()))) target = target.plusDays(1)
         val targetMs = target.toInstant().toEpochMilli()
-        val board = CommuteTrains.withWatched(this, prefs.apiKey, w, targetMs, CommuteWindow.board(prefs.apiKey, w, targetMs, now))
+        val board = CommuteTrains.withWatched(this, prefs.apiKey, w, targetMs,
+            runCatching { CommuteWindow.board(prefs.apiKey, w, targetMs, now) }.getOrElse { GolemioClient.Board(emptyList(), emptyList()) })
         val lines = w.lines.ifEmpty { board.departures.filter { w.matches(it) }.map { it.line }.distinct() }
         val withAlerts = board.copy(infotexts = (PidAlerts.forLines(lines, now) + board.infotexts).distinct())
         val r = CommuteFormatter.format(w, now, targetMs, withAlerts, false)

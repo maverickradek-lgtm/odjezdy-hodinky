@@ -164,7 +164,11 @@ private fun HeroCard(s: CommuteStatus, nowMs: Long) {
             Tile("Plán", hm(t.scheduledMs), Modifier.weight(1f))
         }
         Text(
-            if (t.delayKnown) "Živá data · aktualizováno ${hm(s.updatedMs)}" else "Vlak zatím nejede, zpoždění se ukáže po výjezdu",
+            when {
+                t.delayKnown -> "Živá data · aktualizováno ${hm(s.updatedMs)}"
+                t.estimateNote != null -> t.estimateNote
+                else -> "Vlak zatím nejede, zpoždění se ukáže po výjezdu"
+            },
             color = C.HeroSoft, fontSize = 13.sp,
         )
     }

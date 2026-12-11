@@ -69,6 +69,8 @@ fun DelayPill(d: GolemioClient.Departure) {
     val delay = d.delayMin ?: 0
     when {
         d.canceled -> Pill("zrušen", C.Bad, Color.White)
+        !d.delayKnown && d.estimateNote != null && delay >= 1 -> Pill("odhad +$delay", C.Delay, C.OnDelay)
+        !d.delayKnown && d.estimateNote != null -> Pill("asi včas", C.Ok, Color.White)
         !d.delayKnown -> Pill("bez polohy", C.HeroTile, C.HeroSoft)
         delay >= 1 -> Pill("+$delay min", C.Delay, C.OnDelay)
         else -> Pill("včas", C.Ok, Color.White)

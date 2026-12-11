@@ -44,10 +44,15 @@ object CommuteRepository {
     fun load(ctx: Context, watch: CommuteWatch, targetMs: Long, nowMs: Long = System.currentTimeMillis()): CommuteStatus {
         val prefs = Prefs(ctx)
         return try {
-            val board = CommuteTrains.withWatched(
-                ctx, prefs.apiKey, watch, targetMs,
-                CommuteWindow.board(prefs.apiKey, watch, targetMs, nowMs, extraAfterMin = 60),
-            )
+            // Když tabule Golemia selže, pořád ukaž vlak podle jízdního řádu (a polohy).
+            var boardError: String? = null
+            val raw = try {
+                CommuteWindow.board(prefs.apiKey, watch, targetMs, nowMs, extraAfterMin = 60)
+            } catch (e: Exception) {
+                boardError = e.message ?: e.javaClass.simpleName
+                GolemioClient.Board(emptyList(), emptyList())
+            }
+            val board = CommuteTrains.withWatched(ctx, prefs.apiKey, watch, targetMs, raw)
             val lines = watch.lines.ifEmpty { board.departures.filter { watch.matches(it) }.map { it.line }.distinct() }
             val alerts = (PidAlerts.forLines(lines, nowMs) + board.infotexts).distinct()
             val train = CommuteFormatter.pick(watch, targetMs, board.departures)
@@ -55,7 +60,7 @@ object CommuteRepository {
                 .filter { watch.matches(it) && it !== train && it.timeMs >= nowMs - 30_000 && it.scheduledMs > (train?.scheduledMs ?: 0) }
                 .sortedBy { it.scheduledMs }
                 .take(3)
-            CommuteStatus(watch, targetMs, train, next, alerts, nowMs).also { WidgetCache.save(ctx, it) }
+            CommuteStatus(watch, targetMs, train, next, alerts, nowMs, if (train == null) boardError else null).also { WidgetCache.save(ctx, it) }
         } catch (e: Exception) {
             CommuteStatus(watch, targetMs, null, emptyList(), emptyList(), nowMs, e.message ?: e.javaClass.simpleName)
         }
@@ -76,6 +81,8 @@ object CommuteWindow {
     fun board(apiKey: String, watch: CommuteWatch, targetMs: Long, nowMs: Long, extraAfterMin: Int = 20): GolemioClient.Board {
         val startMs = maxOf(nowMs - 5 * 60_000L, targetMs - (watch.toleranceMin + 5) * 60_000L)
         val endMs = targetMs + (watch.toleranceMin + extraAfterMin) * 60_000L
+        // Golemio přijme timeFrom jen v rozsahu −6 h až +2 dny od teď (jinak HTTP 400).
+        if (startMs > nowMs + 47 * 3600_000L) return GolemioClient.Board(emptyList(), emptyList())
         val after = ((endMs - startMs) / 60_000).toInt().coerceIn(10, 4000)
         return GolemioClient.board(
             apiKey, watch.stopIds,
