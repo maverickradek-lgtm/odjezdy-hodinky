@@ -27,14 +27,26 @@ data class CommuteWatch(
     val headsignExclude: String,
     /** Kolik minut před odjezdem začít hlídat. */
     val leadMin: Int,
-    /** Pracovní dny (Po–Pá). */
-    val weekdaysOnly: Boolean = true,
+    /** Dny v týdnu, kdy se hlídá (výchozí Po–Pá). */
+    val days: Set<DayOfWeek> = WORKDAYS,
     val toleranceMin: Int = 15,
+    /** Název zastávky pro zobrazení (doplní se při výběru ze seznamu). */
+    val stopName: String = "",
 ) {
     companion object {
         val ZONE: ZoneId = ZoneId.of("Europe/Prague")
         val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")
-        const val COUNT = 2
+        val WORKDAYS: Set<DayOfWeek> = setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+        val DAY_SHORT = listOf("Po", "Út", "St", "Čt", "Pá", "So", "Ne")
+
+        /** „Po–Pá“, „Po, St, Pá“, „denně“… */
+        fun daysText(days: Set<DayOfWeek>): String {
+            if (days.isEmpty()) return "žádný den"
+            if (days.size == 7) return "denně"
+            if (days == WORKDAYS) return "Po–Pá"
+            if (days == setOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY)) return "So–Ne"
+            return DayOfWeek.values().filter { it in days }.joinToString(", ") { DAY_SHORT[it.value - 1] }
+        }
 
         /**
          * Doplňková kontrola „jede přes / do“ podle jízdního řádu (nastavuje [CommuteTrains]):
@@ -45,12 +57,13 @@ data class CommuteWatch(
         fun defaults(index: Int): CommuteWatch = when (index) {
             0 -> CommuteWatch(
                 0, true, "Ráno do Prahy", listOf("U1863Z301"), LocalTime.of(6, 25),
-                listOf("S9"), "Praha", "", 30,
+                listOf("S9"), "Praha", "", 30, stopName = "Mirošovice u Prahy",
             )
-            else -> CommuteWatch(
+            1 -> CommuteWatch(
                 1, true, "Odpoledne domů", listOf("U142Z301"), LocalTime.of(16, 51),
-                listOf("S9"), "", "Praha,Strančice", 30,
+                listOf("S9"), "", "Praha,Strančice", 30, stopName = "Praha hl.n.",
             )
+            else -> CommuteWatch(index, true, "Spoj ${index + 1}", emptyList(), LocalTime.of(7, 0), emptyList(), "", "", 30)
         }
 
         fun parseTime(s: String): LocalTime? = try {
@@ -61,14 +74,15 @@ data class CommuteWatch(
     private fun words(s: String) = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun isActiveDay(date: ZonedDateTime): Boolean =
-        !weekdaysOnly || (date.dayOfWeek != DayOfWeek.SATURDAY && date.dayOfWeek != DayOfWeek.SUNDAY)
+        date.dayOfWeek in days
 
     /** Plánovaný čas tohoto spoje pro daný den. */
     fun targetOn(day: ZonedDateTime): ZonedDateTime =
         day.withZoneSameInstant(ZONE).with(time).withSecond(0).withNano(0)
 
     fun matches(d: GolemioClient.Departure): Boolean {
-        if (d.routeType != 2) return false
+        // Bez zadané linky se hlídají jen vlaky; se zadanou linkou cokoli (bus, tramvaj…).
+        if (lines.isEmpty() && d.routeType != 2) return false
         if (lines.isNotEmpty() && lines.none { it.equals(d.line, ignoreCase = true) }) return false
         val incl = words(headsignInclude)
         val excl = words(headsignExclude)

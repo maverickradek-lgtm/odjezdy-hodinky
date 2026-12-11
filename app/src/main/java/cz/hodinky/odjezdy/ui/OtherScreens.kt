@@ -3,7 +3,15 @@ package cz.hodinky.odjezdy.ui
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.key
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import java.time.DayOfWeek
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -122,12 +130,33 @@ fun SettingsScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text("Nastavení", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
 
-        prefs.watches().forEach { w ->
-            WatchEditor(w) { updated ->
-                prefs.saveWatch(updated)
-                scheduleText = CommuteScheduler.schedule(ctx)
+        var ids by remember { mutableStateOf(prefs.watchIds()) }
+        var newId by remember { mutableStateOf(-1) }
+        ids.forEach { id ->
+            key(id) {
+                WatchEditor(
+                    prefs.watch(id),
+                    startExpanded = id == newId,
+                    onSave = { updated ->
+                        prefs.saveWatch(updated)
+                        scheduleText = CommuteScheduler.schedule(ctx)
+                    },
+                    onDelete = {
+                        prefs.deleteWatch(id)
+                        ids = prefs.watchIds()
+                        scheduleText = CommuteScheduler.schedule(ctx)
+                    },
+                )
             }
         }
+        OutlinedButton(
+            onClick = { val w = prefs.addWatch(); newId = w.index; ids = prefs.watchIds() },
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ) { Text("+ Přidat hlídaný spoj", color = C.Ink) }
+        Text(
+            "Tip: spoj s přestupem najdi v záložce Spojení a v detailu dej „Hlídat tento spoj“ – každý úsek se přidá sám.",
+            color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp),
+        )
         if (scheduleText.isNotBlank()) Text(scheduleText, color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
 
         SectionLabel("Data")
@@ -229,26 +258,51 @@ private fun SettingSwitch(title: String, subtitle: String, initial: Boolean, onC
 }
 
 @Composable
-private fun WatchEditor(w: CommuteWatch, onSave: (CommuteWatch) -> Unit) {
+private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (CommuteWatch) -> Unit, onDelete: () -> Unit) {
+    val tt = rememberTimetable()
     var enabled by remember { mutableStateOf(w.enabled) }
     var label by remember { mutableStateOf(w.label) }
     var time by remember { mutableStateOf(w.time.format(CommuteWatch.HHMM)) }
-    var stops by remember { mutableStateOf(w.stopIds.joinToString(",")) }
+    var stopIds by remember { mutableStateOf(w.stopIds) }
+    var stopName by remember { mutableStateOf(w.stopName) }
     var lines by remember { mutableStateOf(w.lines.joinToString(",")) }
     var incl by remember { mutableStateOf(w.headsignInclude) }
     var excl by remember { mutableStateOf(w.headsignExclude) }
     var lead by remember { mutableStateOf(w.leadMin.toString()) }
-    var expanded by remember { mutableStateOf(false) }
+    var days by remember { mutableStateOf(w.days) }
+    var expanded by remember { mutableStateOf(startExpanded) }
     var saved by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    // Název zastávky pro starší nastavení, kde je jen id.
+    val shownName = stopName.ifBlank {
+        tt?.let { t -> stopIds.firstOrNull()?.let { t.stopByGtfsId(it) }?.let { t.groupName[t.stopGroup[it]] } } ?: stopIds.joinToString(",")
+    }
+
+    fun current() = w.copy(
+        enabled = enabled,
+        label = label.ifBlank { w.label },
+        time = CommuteWatch.parseTime(time) ?: w.time,
+        stopIds = stopIds,
+        stopName = stopName.ifBlank { shownName },
+        lines = lines.split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
+        headsignInclude = incl.trim(),
+        headsignExclude = excl.trim(),
+        leadMin = lead.toIntOrNull()?.coerceIn(5, 120) ?: w.leadMin,
+        days = days,
+    )
 
     SectionLabel(label)
     WhiteCard {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Odjezd $time · Po–Pá", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Hlídat $lead min předem", fontSize = 13.sp, color = C.InkSoft)
+                Text("Odjezd $time · ${CommuteWatch.daysText(days)}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    if (stopIds.isEmpty()) "Vyber zastávku" else "$shownName · hlídat $lead min předem",
+                    fontSize = 13.sp, color = if (stopIds.isEmpty()) C.Bad else C.InkSoft,
+                )
             }
-            Switch(enabled, { enabled = it; onSave(read(w, enabled, label, time, stops, lines, incl, excl, lead)) })
+            Switch(enabled, { enabled = it; onSave(current()) })
         }
         TextButton(onClick = { expanded = !expanded }, modifier = Modifier.padding(horizontal = 8.dp)) {
             Text(if (expanded) "Skrýt podrobnosti" else "Upravit")
@@ -256,6 +310,17 @@ private fun WatchEditor(w: CommuteWatch, onSave: (CommuteWatch) -> Unit) {
         if (expanded) {
             Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(label, { label = it }, label = { Text("Název") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                StopField(
+                    "Zastávka (odkud)",
+                    if (stopIds.isEmpty()) null else PlaceSel(shownName, null),
+                    tt, allowMyLocation = false,
+                ) { sel ->
+                    val t = tt
+                    if (sel?.group != null && t != null) {
+                        stopIds = t.groupStops[sel.group].map { t.stopId[it] }
+                        stopName = sel.label
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(time, { time = it }, label = { Text("Odjezd (H:mm)") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(
@@ -263,30 +328,42 @@ private fun WatchEditor(w: CommuteWatch, onSave: (CommuteWatch) -> Unit) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
-                OutlinedTextField(stops, { stops = it }, label = { Text("Zastávka (GTFS id)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(lines, { lines = it }, label = { Text("Linky") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Dny", fontSize = 13.sp, color = C.InkSoft)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    DayOfWeek.values().forEach { d ->
+                        val on = d in days
+                        Box(
+                            Modifier.weight(1f).height(36.dp).clip(RoundedCornerShape(10.dp))
+                                .background(if (on) C.Primary else C.Ground)
+                                .clickable { days = if (on) days - d else days + d },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                CommuteWatch.DAY_SHORT[d.value - 1], fontSize = 13.sp,
+                                fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (on) Color.White else C.InkSoft,
+                            )
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    lines, { lines = it }, label = { Text("Linky (např. S9, 22) – prázdné = všechny vlaky") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(incl, { incl = it }, label = { Text("Jede přes / do") }, singleLine = true, modifier = Modifier.weight(1f))
                     OutlinedTextField(excl, { excl = it }, label = { Text("Cíl neobsahuje") }, singleLine = true, modifier = Modifier.weight(1f))
                 }
-                Button(onClick = { onSave(read(w, enabled, label, time, stops, lines, incl, excl, lead)); saved = true }) { Text("Uložit") }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Button(onClick = { onSave(current()); saved = true }) { Text("Uložit") }
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { if (confirmDelete) onDelete() else confirmDelete = true }) {
+                        Text(if (confirmDelete) "Opravdu smazat?" else "Smazat spoj", color = C.Bad)
+                    }
+                }
                 if (saved) Text("Uloženo.", color = C.Ok, fontSize = 13.sp)
             }
         }
     }
     Spacer(Modifier.height(2.dp))
 }
-
-private fun read(
-    w: CommuteWatch, enabled: Boolean, label: String, time: String, stops: String,
-    lines: String, incl: String, excl: String, lead: String,
-) = w.copy(
-    enabled = enabled,
-    label = label.ifBlank { w.label },
-    time = CommuteWatch.parseTime(time) ?: w.time,
-    stopIds = stops.split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
-    lines = lines.split(',', ' ').map { it.trim() }.filter { it.isNotEmpty() },
-    headsignInclude = incl.trim(),
-    headsignExclude = excl.trim(),
-    leadMin = lead.toIntOrNull()?.coerceIn(5, 120) ?: w.leadMin,
-)

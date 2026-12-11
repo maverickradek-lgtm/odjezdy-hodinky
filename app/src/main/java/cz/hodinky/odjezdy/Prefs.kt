@@ -105,6 +105,10 @@ class Prefs(context: Context) {
             headsignInclude = sp.getString(k + "incl", d.headsignInclude) ?: "",
             headsignExclude = sp.getString(k + "excl", d.headsignExclude) ?: "",
             leadMin = sp.getInt(k + "lead", d.leadMin),
+            days = sp.getString(k + "days", null)?.let { str ->
+                str.mapNotNull { c -> c.digitToIntOrNull()?.takeIf { it in 1..7 }?.let { java.time.DayOfWeek.of(it) } }.toSet()
+            } ?: d.days,
+            stopName = sp.getString(k + "stopname", d.stopName) ?: "",
         )
     }
 
@@ -119,8 +123,40 @@ class Prefs(context: Context) {
             .putString(k + "incl", w.headsignInclude)
             .putString(k + "excl", w.headsignExclude)
             .putInt(k + "lead", w.leadMin)
+            .putString(k + "days", w.days.map { it.value }.sorted().joinToString(""))
+            .putString(k + "stopname", w.stopName)
             .apply()
     }
 
-    fun watches(): List<CommuteWatch> = (0 until CommuteWatch.COUNT).map { watch(it) }
+    /** Pořadová čísla hlídaných spojů (výchozí dva: ráno a odpoledne). */
+    fun watchIds(): List<Int> =
+        (sp.getString("watch_ids", null) ?: "0,1").split(',').mapNotNull { it.trim().toIntOrNull() }.distinct()
+
+    fun hasWatch(i: Int): Boolean = i in watchIds()
+
+    fun watches(): List<CommuteWatch> = watchIds().map { watch(it) }
+
+    /** Přidá nový hlídaný spoj a vrátí ho (uložený). */
+    fun addWatch(template: CommuteWatch? = null): CommuteWatch {
+        val ids = watchIds()
+        val id = (ids.maxOrNull() ?: -1) + 1
+        val w = (template ?: CommuteWatch.defaults(id)).copy(index = id)
+        // Vymazat případné zbytky po dříve smazaném spoji se stejným číslem.
+        clearWatch(id)
+        saveWatch(w)
+        sp.edit().putString("watch_ids", (ids + id).joinToString(",")).apply()
+        return w
+    }
+
+    fun deleteWatch(i: Int) {
+        sp.edit().putString("watch_ids", watchIds().filter { it != i }.joinToString(",")).apply()
+        clearWatch(i)
+    }
+
+    private fun clearWatch(i: Int) {
+        val k = "w${i}_"
+        val e = sp.edit()
+        sp.all.keys.filter { it.startsWith(k) }.forEach { e.remove(it) }
+        e.apply()
+    }
 }

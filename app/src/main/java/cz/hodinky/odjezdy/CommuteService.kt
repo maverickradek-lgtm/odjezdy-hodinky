@@ -100,7 +100,7 @@ class CommuteService : Service() {
             return START_NOT_STICKY
         }
         val idx = intent?.getIntExtra(CommuteScheduler.EXTRA_WATCH, -1) ?: -1
-        if (intent?.action == ACTION_SEND_ONCE && idx in 0 until CommuteWatch.COUNT) {
+        if (intent?.action == ACTION_SEND_ONCE && idx >= 0 && prefs.hasWatch(idx)) {
             handler.post {
                 try {
                     sendCurrent(idx)
@@ -115,7 +115,7 @@ class CommuteService : Service() {
             }
             return START_NOT_STICKY
         }
-        if (idx in 0 until CommuteWatch.COUNT) {
+        if (idx >= 0 && prefs.hasWatch(idx)) {
             val w = prefs.watch(idx)
             val now = ZonedDateTime.now(CommuteWatch.ZONE)
             var target = w.targetOn(now)

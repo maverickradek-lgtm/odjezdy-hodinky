@@ -174,9 +174,10 @@ private fun HeroCard(s: CommuteStatus, nowMs: Long) {
     }
 }
 
-private fun stopName(w: CommuteWatch): String = when (w.stopIds.firstOrNull()) {
-    "U1863Z301" -> "Mirošovice"
-    "U142Z301" -> "Praha hl. n."
+private fun stopName(w: CommuteWatch): String = when {
+    w.stopName.isNotBlank() -> w.stopName
+    w.stopIds.firstOrNull() == "U1863Z301" -> "Mirošovice"
+    w.stopIds.firstOrNull() == "U142Z301" -> "Praha hl. n."
     else -> w.label
 }
 

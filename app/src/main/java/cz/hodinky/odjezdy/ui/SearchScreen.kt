@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cz.hodinky.odjezdy.CommuteScheduler
 import cz.hodinky.odjezdy.CommuteWatch
 import cz.hodinky.odjezdy.DepartureService
 import cz.hodinky.odjezdy.LocationHelper
@@ -451,10 +452,40 @@ fun JourneyDetailScreen(j: Journey) {
                 if (hasTrain) OutlinedButton(onClick = { Tickets.open(ctx, Tickets.MUJ_VLAK) }, modifier = Modifier.fillMaxWidth()) { Text("Jízdenka ČD (Můj vlak)", color = C.Ink) }
             }
         }
-        TextButton(onClick = { sendJourneyToWatch(ctx, tt, j, live) }, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text("Poslat na hodinky")
+        var watchMsg by remember { mutableStateOf<String?>(null) }
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            TextButton(onClick = { sendJourneyToWatch(ctx, tt, j, live) }) { Text("Poslat na hodinky") }
+            TextButton(onClick = { watchMsg = addJourneyWatches(ctx, tt, j) }) { Text("Hlídat tento spoj") }
         }
+        watchMsg?.let { Text(it, color = C.Ok, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp)) }
     }
+}
+
+/** Přidá každý úsek spojení jako hlídaný spoj (Po–Pá, lze upravit v Nastavení). */
+private fun addJourneyWatches(ctx: Context, tt: Timetable, j: Journey): String {
+    val prefs = Prefs(ctx)
+    val rides = j.rides
+    rides.forEachIndexed { i, r ->
+        val from = tt.patStops[r.pattern][r.fromPos]
+        val to = tt.patStops[r.pattern][r.toPos]
+        val fromName = tt.groupName[tt.stopGroup[from]]
+        val toName = tt.groupName[tt.stopGroup[to]]
+        val min = ((r.dep % 1440) + 1440) % 1440
+        prefs.addWatch(
+            CommuteWatch(
+                index = 0, enabled = true,
+                label = (if (rides.size > 1) "${i + 1}. úsek: " else "") + "$fromName → $toName",
+                stopIds = listOf(tt.stopId[from]),
+                time = java.time.LocalTime.of(min / 60, min % 60),
+                lines = listOf(tt.routeName[tt.patRoute[r.pattern]]).filter { it.isNotBlank() },
+                headsignInclude = toName, headsignExclude = "", leadMin = if (i == 0) 30 else 15,
+                stopName = fromName,
+            )
+        )
+    }
+    CommuteScheduler.schedule(ctx)
+    return if (rides.size > 1) "Přidáno ${rides.size} hlídaných úseků (Po–Pá). Dny upravíš v Nastavení."
+    else "Přidáno do hlídaných spojů (Po–Pá). Dny upravíš v Nastavení."
 }
 
 @Composable
