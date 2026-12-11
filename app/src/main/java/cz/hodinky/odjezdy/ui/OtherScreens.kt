@@ -194,9 +194,9 @@ fun SettingsScreen() {
                             updateText = "Stahuji…"
                             scope.launch {
                                 val res = withContext(Dispatchers.IO) {
-                                    runCatching { UpdateChecker.downloadAndInstall(ctx, r) { p -> updateText = "Stahuji… $p %" } }
+                                    runCatching { UpdateChecker.downloadAndInstall(ctx, r, progress = { p -> updateText = "Stahuji… $p %" }) }
                                 }
-                                updateText = res.fold({ "Potvrď instalaci v dialogu systému." }, { "Instalace selhala: ${it.message}" })
+                                updateText = res.fold({ "Instaluji… (případně potvrď v dialogu systému)" }, { "Instalace selhala: ${it.message}" })
                             }
                         }) { Text("Stáhnout a nainstalovat") }
                     }
