@@ -165,12 +165,12 @@ class DepartureService : Service() {
             .setContentText(firstLine)
             .setStyle(Notification.BigTextStyle().bigText(text.body))
             .setContentIntent(openAppIntent())
-            .setCategory(Notification.CATEGORY_STATUS)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setAutoCancel(true)
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
             .build()
         // Mi Fitness spolehlivě přeposílá hlavně NOVÉ notifikace, proto ji smažeme a pošleme znovu.
-        nm.cancel(ID_WATCH)
-        nm.notify(ID_WATCH, n)
+        nm.notify(ID_WATCH + 1000 + ((System.currentTimeMillis() / 1000) % 100_000).toInt(), n)
     }
 }

@@ -74,8 +74,7 @@ class CommuteService : Service() {
                 }
                 if (done || now > job.endMs) {
                     jobs.remove(idx)
-                    // Vlak odjel: notifikaci potichu uklidíme.
-                    getSystemService(NotificationManager::class.java)!!.cancel(ID_WATCH_BASE + idx)
+                    // Notifikace necháváme – zrušení v telefonu by je smazalo i z historie na hodinkách.
                 }
             }
             if (jobs.isEmpty()) stopSelf() else handler.postDelayed(this, INTERVAL_MS)
@@ -226,7 +225,8 @@ class CommuteService : Service() {
     /** Pošle novou notifikaci (Mi Fitness ji přepošle na hodinky a ty zavibrují). */
     private fun post(watchIndex: Int, title: String, body: String) {
         val nm = getSystemService(NotificationManager::class.java)!!
-        val id = ID_WATCH_BASE + watchIndex
+        // Každá zpráva má vlastní id, aby předchozí zůstaly v seznamu oznámení na hodinkách.
+        val id = ID_WATCH_BASE + 100 + ((System.currentTimeMillis() / 1000) % 100_000).toInt()
         val n = Notification.Builder(this, "watch")
             .setSmallIcon(R.drawable.ic_tram)
             .setContentTitle(title)
@@ -238,12 +238,11 @@ class CommuteService : Service() {
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
             )
-            .setCategory(Notification.CATEGORY_STATUS)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setAutoCancel(true)
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
             .build()
-        // Nová notifikace (zrušit + poslat) Mi Fitness spolehlivě přepošle na hodinky.
-        nm.cancel(id)
         nm.notify(id, n)
     }
 

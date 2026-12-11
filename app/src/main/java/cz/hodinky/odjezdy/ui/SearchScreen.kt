@@ -533,6 +533,5 @@ private fun sendJourneyToWatch(ctx: Context, tt: Timetable, j: Journey, live: Ma
         .setShowWhen(true)
         .build()
     val nm = ctx.getSystemService(NotificationManager::class.java)!!
-    nm.cancel(40)
-    nm.notify(40, n)
+    nm.notify(200_000 + ((System.currentTimeMillis() / 1000) % 100_000).toInt(), n)
 }
