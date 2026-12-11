@@ -22,6 +22,10 @@ class UpdateJobService : JobService() {
         private const val TAG = "Odjezdy"
 
         fun schedule(ctx: Context) {
+            try { doSchedule(ctx) } catch (e: Exception) { Log.w(TAG, "Plánování aktualizací selhalo", e) }
+        }
+
+        private fun doSchedule(ctx: Context) {
             val js = ctx.getSystemService(JobScheduler::class.java) ?: return
             if (!Prefs(ctx).autoUpdate || !UpdateChecker.isConfigured()) { js.cancel(JOB_ID); return }
             if (js.getPendingJob(JOB_ID) != null) return
