@@ -34,6 +34,8 @@ data class CommuteWatch(
     val stopName: String = "",
     /** Ve státní svátek nehlídat. */
     val skipHolidays: Boolean = true,
+    /** Kolik minut trvá cesta na zastávku (0 = nepočítat čas odchodu). */
+    val walkMin: Int = 0,
 ) {
     companion object {
         val ZONE: ZoneId = ZoneId.of("Europe/Prague")

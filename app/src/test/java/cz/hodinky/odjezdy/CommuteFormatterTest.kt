@@ -56,6 +56,20 @@ class CommuteFormatterTest {
         assertTrue(fmt(train(16, 51, canceled = true)).body.contains("hledej v záložce Spojení"))
     }
 
+    @Test fun kdy_vyrazit() {
+        val w = afternoon.copy(walkMin = 12)
+        val t = train(16, 51, delay = 4) // odjezd 16:55 → vyrazit 16:43
+        assertEquals("Vyraz v 16:43 (za 13 min)", CommuteFormatter.leaveText(w, t, ms(16, 30)))
+        assertEquals("Vyraz teď", CommuteFormatter.leaveText(w, t, ms(16, 43)))
+        assertEquals(
+            "Pěšky (12 min) už to nestihneš – další S9 17:21",
+            CommuteFormatter.leaveText(w, t, ms(16, 47), listOf(train(17, 21))),
+        )
+        assertNull(CommuteFormatter.leaveText(afternoon, t, ms(16, 30)))
+        val r = CommuteFormatter.format(w, ms(16, 30), target, GolemioClient.Board(listOf(t), emptyList()), false)
+        assertTrue(r.body, r.body.contains("Vyraz v 16:43"))
+    }
+
     @Test fun titulek_odhad_ze_soupravy() {
         val t = train(16, 51, delay = null, platform = null).copy(
             timeMs = ms(16, 57), estimateNote = "Souprava Os 2548 přijede 16:50",

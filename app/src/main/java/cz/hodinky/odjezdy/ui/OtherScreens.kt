@@ -362,6 +362,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
     var lead by remember { mutableStateOf(w.leadMin.toString()) }
     var days by remember { mutableStateOf(w.days) }
     var noHoliday by remember { mutableStateOf(w.skipHolidays) }
+    var walk by remember { mutableStateOf(if (w.walkMin > 0) w.walkMin.toString() else "") }
     var expanded by remember { mutableStateOf(startExpanded) }
     var saved by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -383,6 +384,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
         leadMin = lead.toIntOrNull()?.coerceIn(5, 120) ?: w.leadMin,
         days = days,
         skipHolidays = noHoliday,
+        walkMin = walk.toIntOrNull()?.coerceIn(0, 120) ?: 0,
     )
 
     SectionLabel(label)
@@ -421,6 +423,10 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     )
                 }
+                OutlinedTextField(
+                    walk, { walk = it }, label = { Text("Cesta na zastávku (min) – ukáže, kdy vyrazit") }, singleLine = true,
+                    modifier = Modifier.fillMaxWidth(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
                 Text("Dny", fontSize = 13.sp, color = C.InkSoft)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     DayOfWeek.values().forEach { d ->

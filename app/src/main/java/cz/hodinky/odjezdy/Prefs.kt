@@ -120,6 +120,7 @@ class Prefs(context: Context) {
             } ?: d.days,
             stopName = sp.getString(k + "stopname", d.stopName) ?: "",
             skipHolidays = sp.getBoolean(k + "noholiday", d.skipHolidays),
+            walkMin = sp.getInt(k + "walk", d.walkMin),
         )
     }
 
@@ -137,6 +138,7 @@ class Prefs(context: Context) {
             .putString(k + "days", w.days.map { it.value }.sorted().joinToString(""))
             .putString(k + "stopname", w.stopName)
             .putBoolean(k + "noholiday", w.skipHolidays)
+            .putInt(k + "walk", w.walkMin)
             .apply()
     }
 

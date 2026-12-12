@@ -216,6 +216,9 @@ private fun HeroCard(s: CommuteStatus, nowMs: Long) {
             Tile("Kolej", t.platform ?: "—", Modifier.weight(1f))
             Tile("Plán", hm(t.scheduledMs), Modifier.weight(1f))
         }
+        if (!t.canceled) cz.hodinky.odjezdy.CommuteFormatter.leaveText(s.watch, t, nowMs, s.next)?.let {
+            Text(it, color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        }
         Text(
             when {
                 t.delayKnown -> "Živá data · aktualizováno ${hm(s.updatedMs)}"

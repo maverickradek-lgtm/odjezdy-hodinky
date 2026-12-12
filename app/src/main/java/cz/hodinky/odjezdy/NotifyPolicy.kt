@@ -23,7 +23,7 @@ class NotifyPolicy(
     }
 
     /** Vrací true, když se má poslat zpráva; zároveň si zapamatuje, co bylo nahlášeno. */
-    fun decide(s: State, train: GolemioClient.Departure?, nowMs: Long): Boolean {
+    fun decide(s: State, train: GolemioClient.Departure?, nowMs: Long, walkMin: Int = 0): Boolean {
         if (!s.posted) {
             s.posted = true
             remember(s, train)
@@ -31,7 +31,8 @@ class NotifyPolicy(
         }
         if (train == null) return false
         val delay = delayOf(train)
-        val minsLeft = (train.timeMs - nowMs) / 60_000
+        // S nastavenou chůzí se připomíná podle času odchodu, ne odjezdu.
+        val minsLeft = (train.timeMs - walkMin * 60_000L - nowMs) / 60_000
         var notify = false
         if (reportChanges) {
             val prevDelay = s.lastDelay

@@ -190,7 +190,7 @@ class CommuteService : Service() {
         )
         prefs.lastText = "${r.title}\n${r.body}"
         if (r.finished) return true
-        if (NotifyPolicy(prefs.reminderMin, prefs.delayStepMin, prefs.repostEachTime).decide(job.notify, picked, now)) post(job.watch.index, r.title, r.body)
+        if (NotifyPolicy(prefs.reminderMin, prefs.delayStepMin, prefs.repostEachTime).decide(job.notify, picked, now, job.watch.walkMin)) post(job.watch.index, r.title, r.body)
         return false
     }
 

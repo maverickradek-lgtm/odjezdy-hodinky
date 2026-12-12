@@ -65,6 +65,7 @@ object CommuteFormatter {
             sb.append(if (minsLeft <= 0) "Odjíždí teď" else "Odjezd za $minsLeft min")
             if (!train.platform.isNullOrBlank()) sb.append(", kolej ").append(train.platform)
             sb.append('\n')
+            leaveText(watch, train, nowMs, others)?.let { sb.append(it).append('\n') }
         }
         train.estimateNote?.let { sb.append(it).append('\n') }
         if (train.canceled) {
@@ -81,6 +82,19 @@ object CommuteFormatter {
         // Hotovo, až vlak odjede (2 min po skutečném odjezdu).
         val finished = !train.canceled && nowMs > train.timeMs + 2 * 60_000
         return Result(title, sb.toString().trim(), key, finished)
+    }
+
+    /** „Vyraz v 6:12 (za 7 min)“ podle času chůze na zastávku; null, když chůze není nastavená. */
+    fun leaveText(watch: CommuteWatch, train: GolemioClient.Departure, nowMs: Long, others: List<GolemioClient.Departure> = emptyList()): String? {
+        if (watch.walkMin <= 0) return null
+        val leaveMs = train.timeMs - watch.walkMin * 60_000L
+        val m = Math.floorDiv(leaveMs - nowMs, 60_000L).toInt()
+        return when {
+            m >= 1 -> "Vyraz v ${hm(leaveMs)} (za $m min)"
+            m == 0 -> "Vyraz teď"
+            else -> "Pěšky (${watch.walkMin} min) už to nestihneš" +
+                (others.firstOrNull { it.timeMs - watch.walkMin * 60_000L >= nowMs }?.let { " – další ${alt(it)}" } ?: "")
+        }
     }
 
     private fun alt(d: GolemioClient.Departure): String {

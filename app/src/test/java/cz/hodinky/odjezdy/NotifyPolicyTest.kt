@@ -56,4 +56,11 @@ class NotifyPolicyTest {
         assertFalse(quiet.decide(s, train(16, 51, delay = 8, platform = "7"), ms(16, 25)))
         assertTrue(quiet.decide(s, train(16, 51, delay = 8, platform = "7"), ms(16, 50)))
     }
+
+    @Test fun pripomenuti_podle_casu_odchodu() {
+        val s = started()
+        // Chůze 15 min: odchod 16:36, připomenutí od 16:26.
+        assertFalse(policy.decide(s, train(16, 51, platform = null), ms(16, 25), walkMin = 15))
+        assertTrue(policy.decide(s, train(16, 51, platform = null), ms(16, 26), walkMin = 15))
+    }
 }
