@@ -1,28 +1,73 @@
-# Odjezdy na hodinky (PID → Redmi Watch 5)
+# Odjezdy na hodinky (PID → Android → Redmi Watch 5)
 
-Android aplikace, která posílá odjezdy PID jako notifikaci do telefonu. Mi Fitness ji přepošle na Redmi Watch 5.
+Android aplikace pro cestování po síti PID (Praha a Středočeský kraj). Hlídá vaše pravidelné spoje,
+ukazuje živé odjezdy a zpoždění, hledá spojení a důležité informace posílá jako upozornění do telefonu.
+Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky, např. Redmi Watch 5.
+
+**Stažení:** nejnovější APK je vždy v [Releases](../../releases/latest) (soubor `Odjezdy-1.x.apk`).
 
 ## Co umí
-- **Sledované vlaky (hlavní funkce):** v pracovní dny automaticky 30 min před odjezdem začne hlídat
-  - ráno S9 z Mirošovic u Prahy (6:25) do Prahy,
-  - odpoledne S9 z Prahy hl. n. (16:51) do Mirošovic (vlaky končící ve Strančicích se vynechají).
-  
-  Každou minutu ukáže skutečný odjezd se zpožděním, kolej, další vlak a mimořádnosti PID na lince.
-  Hodinky zavibrují jen při první zprávě a při změně zpoždění, koleje nebo zrušení.
-- **Odjezdy podle polohy:** dlaždice „Odjezdy“ v rychlém nastavení nebo tlačítko v aplikaci.
+
+### Hlídané spoje (hlavní funkce)
+- Libovolný počet hlídaných spojů. U každého nastavíte:
+  - zastávku (vyhledá se podle názvu),
+  - čas odjezdu a dny v týdnu,
+  - linku, směr („Jede přes / do“) a vyloučené cíle,
+  - kolik minut předem začít hlídat.
+- Spoj s přestupy přidáte jedním klepnutím: najděte ho v záložce Spojení a v detailu dejte „Hlídat tento spoj“. Každý úsek se přidá samostatně.
+- Hlídání se spouští samo (přesný budík, funguje i po restartu telefonu).
+- Upozornění ukazuje:
+  - skutečný odjezd se zpožděním,
+  - kolej nebo nástupiště (už v titulku),
+  - stručný důvod zpoždění z mimořádností PID.
+- Zpoždění zná dřív, než se vlak objeví na odjezdové tabuli:
+  - z živé polohy vlaku,
+  - u vlaků, které ve stanici začínají, odhadem podle zpoždění přijíždějící soupravy.
+- Upozornění chodí jen když je co říct, aby hodinky zbytečně nevibrovaly:
+  - začátek hlídání,
+  - 10 minut před odjezdem,
+  - zrušení spoje, nová nebo změněná kolej, zpoždění změněné o 3 a více minut.
+- Upozornění zůstávají v historii hodinek. Kdykoli je jde poslat i ručně tlačítkem „Poslat na hodinky“.
+
+### Domovská obrazovka a widget
+- Karta nejbližšího hlídaného spoje: odjezd, zpoždění, kolej, mimořádnosti na lince a další vlaky.
+- Detail vlaku: poloha na mapě, projeté zastávky a zpoždění po trase.
+- Widget na plochu ve světlém, tmavém nebo průhledném vzhledu.
+
+### Vyhledávání spojení
+- Vlastní vyhledávač spojení PID: vlaky, metro, tramvaje, autobusy i přestupy pěšky.
+  - Jízdní řád PID se stahuje každý den, hledá se přímo v telefonu.
+  - K nalezeným spojům se doplňují živá zpoždění a koleje.
+- Hledání z „Moje poloha“, výběr data a času, historie hledání.
+- Detail spojení:
+  - jednotlivé úseky a přestupy,
+  - odkazy na jízdenky (PID Lítačka, Můj vlak ČD),
+  - poslání na hodinky.
+- Živá odjezdová tabule každé zastávky.
+- Spojení mimo PID se otevřou v IDOS.
+
+### Okolí
+- Odjezdy z nejbližších zastávek podle GPS, i jako dlaždice v rychlém nastavení.
+
+### Aplikace
+- Světlý, tmavý nebo systémový vzhled.
+- Automatické aktualizace z GitHub Releases. Na Androidu 12+ se instalují na pozadí bez potvrzování, ale nikdy během hlídání spoje. V Nastavení jde funkce vypnout.
 
 ## Zdroje dat
-- Golemio PID Departure Boards API (`/v2/pid/departureboards`), potřebuje klíč z https://api.golemio.cz/api-keys
-- Seznam zastávek PID: https://data.pid.cz/stops/json/stops.json (CC BY)
+- [Golemio API](https://api.golemio.cz) (odjezdové tabule PID, polohy vozidel). Vyžaduje vlastní API klíč zdarma z https://api.golemio.cz/api-keys, který se vloží v Nastavení aplikace.
+- Jízdní řád [PID GTFS](https://data.pid.cz/PID_GTFS.zip). Každý den ho zpracuje GitHub Actions (`tools/build_timetable.py`) do kompaktního souboru v release „timetable“.
 - Mimořádnosti PID: https://pid.cz/feed/rss-mimoradnosti/
+- Seznam zastávek PID: https://data.pid.cz/stops/json/stops.json (CC BY)
 
-PID neposkytuje důvod zpoždění konkrétního vlaku. Aplikace místo něj ukazuje platné mimořádnosti na lince.
+PID nezveřejňuje přesný důvod zpoždění konkrétního vlaku. Aplikace proto ukazuje platné mimořádnosti na lince.
 
-## Nastavení v telefonu (Realme / realme UI)
-1. Povolit polohu a notifikace.
-2. Vložit API klíč Golemio a uložit.
-3. Nastavení baterie aplikace: **Bez omezení** a povolit automatické spouštění (jinak systém hlídání zastaví).
-4. Mi Fitness → Notifikace aplikací → zapnout „Odjezdy na hodinky“.
+## Nastavení telefonu
+1. Povolte polohu, upozornění a „Budíky a připomínky“.
+2. V Nastavení aplikace vložte API klíč Golemio.
+3. Baterie aplikace: **Bez omezení**, a povolte automatické spouštění. Jinak systém může hlídání zastavit (týká se hlavně realme, Xiaomi a dalších).
+4. V aplikaci hodinek (Mi Fitness → Oznámení) zapněte upozornění z aplikace „Odjezdy“.
 
 ## Sestavení
-`gradlew assembleDebug` (JDK 17, Android SDK 35) nebo otevřít složku v Android Studiu.
+- Každý push do `main` sestaví podepsané APK přes GitHub Actions a vydá ho jako nový release.
+- Ručně: `./gradlew assembleDebug` (JDK 17, Android SDK 35).
+- Požadavky: Android 11+ (minSdk 30).
