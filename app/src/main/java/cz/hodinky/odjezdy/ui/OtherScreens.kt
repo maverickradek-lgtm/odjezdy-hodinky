@@ -12,6 +12,9 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.HorizontalDivider
 import cz.hodinky.odjezdy.Health
+import cz.hodinky.odjezdy.Backup
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import java.time.DayOfWeek
@@ -176,6 +179,9 @@ fun SettingsScreen() {
             }
         }
 
+        SectionLabel("Záloha nastavení")
+        BackupSection()
+
         SectionLabel("Vzhled aplikace")
         WhiteCard {
             ChoiceRow(listOf("light" to "Světlý", "dark" to "Tmavý", "system" to "Podle systému"), C.mode) { C.mode = it; prefs.theme = it }
@@ -310,6 +316,40 @@ private fun HealthSection(prefs: Prefs) {
                 CheckRow(w.label, text, ok, null)
             }
             TextButton(onClick = { refresh++ }) { Text("Zkontrolovat znovu") }
+        }
+    }
+}
+
+@Composable
+private fun BackupSection() {
+    val ctx = LocalContext.current
+    var withKey by remember { mutableStateOf(false) }
+    var msg by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) msg = runCatching {
+            ctx.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(Backup.export(ctx, withKey).toByteArray()) }
+            "Záloha uložena" + (if (withKey) " (i s API klíčem – soubor nikomu neposílej)." else ".")
+        }.getOrElse { "Uložení selhalo: ${it.message}" }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) msg = runCatching {
+            val text = ctx.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+            val n = Backup.import(ctx, text)
+            "Obnoveno, hlídaných spojů: $n. Otevři Nastavení znovu, ať se načtou."
+        }.getOrElse { "Obnovení selhalo: ${it.message}" }
+    }
+    WhiteCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Hlídané spoje a předvolby do souboru, např. při výměně telefonu.", fontSize = 13.sp, color = C.InkSoft)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Včetně API klíče", fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Switch(withKey, { withKey = it })
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { exportLauncher.launch("odjezdy-zaloha.json") }) { Text("Uložit zálohu") }
+                OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) }) { Text("Obnovit", color = C.Ink) }
+            }
+            msg?.let { Text(it, fontSize = 13.sp, color = C.InkSoft) }
         }
     }
 }
