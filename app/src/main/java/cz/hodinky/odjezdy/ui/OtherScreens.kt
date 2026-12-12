@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.HorizontalDivider
+import cz.hodinky.odjezdy.Health
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import java.time.DayOfWeek
@@ -159,6 +162,9 @@ fun SettingsScreen() {
         )
         if (scheduleText.isNotBlank()) Text(scheduleText, color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
 
+        SectionLabel("Kontrola")
+        HealthSection(prefs)
+
         SectionLabel("Data")
         WhiteCard {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -232,6 +238,77 @@ fun SettingsScreen() {
                 }
             }
         }
+    }
+}
+
+/** Stav předpokladů pro spolehlivé hlídání + poslední výsledek hlídání každého spoje. */
+@Composable
+private fun HealthSection(prefs: Prefs) {
+    val ctx = LocalContext.current
+    var refresh by remember { mutableStateOf(0) }
+    var keyState by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
+    LaunchedEffect(refresh) {
+        keyState = null
+        keyState = withContext(Dispatchers.IO) {
+            if (prefs.apiKey.isBlank()) false to "Chybí – vlož ho níže v části Data"
+            else runCatching { GolemioClient.board(prefs.apiKey, listOf("U142Z301"), minutesAfter = 10, limit = 1) }
+                .fold({ true to "Platný, Golemio odpovídá" }, { false to (it.message ?: "Chyba") })
+        }
+    }
+    // Stav systému čteme při každém návratu na obrazovku (uživatel mohl nastavení změnit).
+    val checks = remember(refresh) {
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        val pm = ctx.getSystemService(android.os.PowerManager::class.java)
+        val am = ctx.getSystemService(android.app.AlarmManager::class.java)
+        val notif = nm.areNotificationsEnabled() &&
+            (nm.getNotificationChannel("watch")?.importance ?: 3) != android.app.NotificationManager.IMPORTANCE_NONE
+        val battery = pm.isIgnoringBatteryOptimizations(ctx.packageName)
+        val alarms = android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()
+        val appDetails = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+        listOf(
+            Triple("Upozornění", notif, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)),
+            Triple("Baterie bez omezení", battery, appDetails),
+            Triple("Přesné budíky", alarms, if (android.os.Build.VERSION.SDK_INT >= 31) Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")) else appDetails),
+        )
+    }
+    WhiteCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            checks.forEach { (title, ok, intent) ->
+                CheckRow(title, if (ok) "v pořádku" else "vypnuto – klepni na Opravit", ok) {
+                    runCatching { ctx.startActivity(intent) }
+                }
+            }
+            val k = keyState
+            CheckRow("API klíč Golemio", k?.second ?: "ověřuji…", k?.first ?: true, null)
+            CheckRow(
+                "Automatické spouštění", "Android to neumí ověřit – na realme zapni v Info o aplikaci → Využití baterie", true,
+            ) { runCatching { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) } }
+            HorizontalDivider(color = C.Divider)
+            val fmt = java.time.format.DateTimeFormatter.ofPattern("d. M. H:mm")
+            fun t(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(CommuteWatch.ZONE).format(fmt)
+            prefs.watches().filter { it.enabled }.forEach { w ->
+                val h = Health.get(ctx, w.index)
+                val (text, ok) = when {
+                    h.okMs == 0L && h.errMs == 0L -> "zatím nehlídáno" to true
+                    h.errMs > h.okMs -> "chyba ${t(h.errMs)}: ${h.error}" + (if (h.okMs > 0) " (naposledy OK ${t(h.okMs)})" else "") to false
+                    else -> "data v pořádku, naposledy ${t(h.okMs)}" to true
+                }
+                CheckRow(w.label, text, ok, null)
+            }
+            TextButton(onClick = { refresh++ }) { Text("Zkontrolovat znovu") }
+        }
+    }
+}
+
+@Composable
+private fun CheckRow(title: String, text: String, ok: Boolean, onFix: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(if (ok) "✓" else "!", color = if (ok) C.Ok else C.Bad, fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.padding(end = 10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text(text, fontSize = 13.sp, color = if (ok) C.InkSoft else C.Bad)
+        }
+        if (onFix != null) TextButton(onClick = onFix) { Text(if (ok) "Otevřít" else "Opravit") }
     }
 }
 

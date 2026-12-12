@@ -66,6 +66,7 @@ class CommuteService : Service() {
     private class Job(val watch: CommuteWatch, val targetMs: Long, val endMs: Long) {
         var seen = false
         val notify = NotifyPolicy.State()
+        val failures = FailureTracker(3)
     }
 
     private lateinit var thread: HandlerThread
@@ -78,8 +79,9 @@ class CommuteService : Service() {
             val now = System.currentTimeMillis()
             for ((idx, job) in jobs.toMap()) {
                 val done = try { refresh(job, now) } catch (e: Exception) {
-                    // Chybu (např. výpadek sítě) na hodinky neposíláme, příště to zkusíme znovu.
+                    // Jednotlivou chybu (např. výpadek sítě) neposíláme, příště to zkusíme znovu.
                     Log.w(TAG, "Hlídání selhalo", e)
+                    failed(job, now, e.message ?: e.javaClass.simpleName)
                     false
                 }
                 if (done || now > job.endMs) {
@@ -149,10 +151,27 @@ class CommuteService : Service() {
         super.onDestroy()
     }
 
+    /** Zapíše chybu; po 3 chybách za sebou jednou varuje (ticho by vypadalo jako „vlak jede včas“). */
+    private fun failed(job: Job, now: Long, error: String) {
+        Health.fail(this, job.watch.index, now, error)
+        if (job.failures.onFailure()) {
+            post(
+                job.watch.index, "Odjezdy: nedaří se načíst data",
+                "${job.watch.label}: ${job.failures.streak}× po sobě selhalo načtení odjezdů ($error). " +
+                    "Hlídám dál podle jízdního řádu, zpoždění nemusí být přesné.",
+            )
+        }
+    }
+
     /** Vrací true, když je hlídání hotové. */
     private fun refresh(job: Job, now: Long): Boolean {
+        val raw = runCatching { CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now) }
+        raw.exceptionOrNull()?.let { failed(job, now, it.message ?: it.javaClass.simpleName) } ?: run {
+            job.failures.onSuccess()
+            Health.ok(this, job.watch.index, now)
+        }
         val board = CommuteTrains.withWatched(this, prefs.apiKey, job.watch, job.targetMs,
-            runCatching { CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now) }.getOrElse { GolemioClient.Board(emptyList(), emptyList()) })
+            raw.getOrElse { GolemioClient.Board(emptyList(), emptyList()) })
         // Mimořádnosti PID pro sledované linky (např. S9) – přidáme k textům z tabule odjezdů.
         val lines = job.watch.lines.ifEmpty {
             board.departures.filter { job.watch.matches(it) }.map { it.line }.distinct()
