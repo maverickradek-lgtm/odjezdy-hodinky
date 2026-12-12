@@ -65,6 +65,8 @@ class CommuteService : Service() {
         var seen = false
         val notify = NotifyPolicy.State()
         val failures = FailureTracker(3)
+        /** Poslední známý stav sledovaného vlaku (pro historii zpoždění). */
+        var last: GolemioClient.Departure? = null
     }
 
     private lateinit var thread: HandlerThread
@@ -84,6 +86,7 @@ class CommuteService : Service() {
                 }
                 if (done || now > job.endMs) {
                     jobs.remove(idx)
+                    saveHistory(job)
                     // Notifikace necháváme – zrušení v telefonu by je smazalo i z historie na hodinkách.
                 }
             }
@@ -149,6 +152,14 @@ class CommuteService : Service() {
         super.onDestroy()
     }
 
+    private fun saveHistory(job: Job) {
+        val t = job.last ?: return
+        runCatching {
+            val date = java.time.Instant.ofEpochMilli(job.targetMs).atZone(CommuteWatch.ZONE).toLocalDate()
+            History.save(this, job.watch.index, History.Ride(date, NotifyPolicy.delayOf(t), t.canceled, t.delayKnown))
+        }
+    }
+
     /** Zapíše chybu; po 3 chybách za sebou jednou varuje (ticho by vypadalo jako „vlak jede včas“). */
     private fun failed(job: Job, now: Long, error: String) {
         Health.fail(this, job.watch.index, now, error)
@@ -178,7 +189,10 @@ class CommuteService : Service() {
         val withAlerts = board.copy(infotexts = (alerts + board.infotexts).distinct())
         val r = CommuteFormatter.format(job.watch, now, job.targetMs, withAlerts, job.seen)
         val picked = CommuteFormatter.pick(job.watch, job.targetMs, board.departures)
-        if (picked != null) job.seen = true
+        if (picked != null) {
+            job.seen = true
+            job.last = picked
+        }
         // Aktualizuj i widget na ploše.
         WidgetCache.save(
             this,

@@ -123,6 +123,22 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                 TextButton(onClick = { CommuteService.sendOnce(ctx, s.watch.index) }, modifier = Modifier.padding(horizontal = 12.dp)) {
                     Text("Poslat na hodinky")
                 }
+                val stats = remember(s.watch.index, nowMs) {
+                    cz.hodinky.odjezdy.History.stats(
+                        cz.hodinky.odjezdy.History.load(ctx, s.watch.index),
+                        java.time.LocalDate.now(CommuteWatch.ZONE).minusDays(30),
+                    )
+                }
+                SectionLabel("Spolehlivost za 30 dní")
+                WhiteCard {
+                    Text(
+                        if (stats == null) "Zatím žádná data – statistika se plní s každým hlídáním."
+                        else "${stats.count}× hlídáno · průměrně +${"%.1f".format(Locale.forLanguageTag("cs"), stats.avgDelay)} min · " +
+                            "včas ${stats.onTimePct} % · nejhůř +${stats.maxDelay} min" +
+                            (if (stats.canceled > 0) " · zrušen ${stats.canceled}×" else ""),
+                        fontSize = 14.sp, color = C.InkSoft, modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
         }
     }
