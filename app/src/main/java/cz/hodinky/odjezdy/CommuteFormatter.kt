@@ -53,7 +53,7 @@ object CommuteFormatter {
 
         val plat = train.platform?.takeIf { it.isNotBlank() }?.let { " · kol. $it" } ?: ""
         val title = when {
-            train.canceled -> "${train.line} $sched ZRUŠEN"
+            train.canceled -> "${train.line} $sched ZRUŠEN" + (others.firstOrNull()?.let { " → jeď ${hm(it.timeMs)}" } ?: "")
             !train.delayKnown && train.estimateNote != null && delay >= 1 -> "${train.line} ~$real (odhad +$delay) místo $sched$plat"
             !train.delayKnown && train.estimateNote != null -> "${train.line} $sched asi včas$plat"
             !train.delayKnown -> "${train.line} $sched (zatím bez polohy)$plat"
@@ -67,7 +67,14 @@ object CommuteFormatter {
             sb.append('\n')
         }
         train.estimateNote?.let { sb.append(it).append('\n') }
-        others.firstOrNull()?.let { sb.append("Další: ").append(alt(it)).append('\n') }
+        if (train.canceled) {
+            val alt = others.firstOrNull()
+            if (alt != null) sb.append("Místo něj: ").append(alt(alt))
+                .append(alt.platform?.takeIf { it.isNotBlank() }?.let { ", kolej $it" } ?: "").append('\n')
+            else sb.append("Další spoj v příští hodině není – hledej v záložce Spojení\n")
+        } else {
+            others.firstOrNull()?.let { sb.append("Další: ").append(alt(it)).append('\n') }
+        }
         appendInfo(sb, board.infotexts)
 
         val key = listOf(train.canceled, train.delayKnown, delay, train.platform ?: "", train.estimateNote != null).joinToString("|")

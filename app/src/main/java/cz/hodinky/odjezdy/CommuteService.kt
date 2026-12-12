@@ -17,8 +17,8 @@ import java.time.ZonedDateTime
  * Hlídání konkrétního vlaku: od [CommuteWatch.leadMin] minut před odjezdem každou minutu stáhne
  * tabuli odjezdů a obnoví widget. Na hodinky (notifikací) posílá jen málokdy:
  *  - jednou na začátku hlídání,
- *  - jednou ~[REMINDER_MIN] minut před skutečným odjezdem,
- *  - při zrušení, změně koleje nebo změně zpoždění o [DELAY_STEP_MIN]+ minuty (lze vypnout),
+ *  - jednou ~10 minut (nastavitelné) před skutečným odjezdem,
+ *  - při zrušení, změně koleje nebo změně zpoždění o 3+ minuty (nastavitelné) (lze vypnout),
  *  - na požádání tlačítkem v aplikaci ([sendOnce]).
  * Mezi tím notifikaci vůbec nepřepisuje, aby ji Mi Fitness znovu nepřeposílal.
  */
@@ -29,8 +29,6 @@ class CommuteService : Service() {
         private const val ID_RUNNING = 10
         private const val ID_WATCH_BASE = 20
         private const val INTERVAL_MS = 60_000L
-        private const val REMINDER_MIN = 10
-        private const val DELAY_STEP_MIN = 3
         const val ACTION_STOP = "cz.hodinky.odjezdy.COMMUTE_STOP"
         const val ID_SKIPPED = 15
 
@@ -192,7 +190,7 @@ class CommuteService : Service() {
         )
         prefs.lastText = "${r.title}\n${r.body}"
         if (r.finished) return true
-        if (NotifyPolicy(REMINDER_MIN, DELAY_STEP_MIN, prefs.repostEachTime).decide(job.notify, picked, now)) post(job.watch.index, r.title, r.body)
+        if (NotifyPolicy(prefs.reminderMin, prefs.delayStepMin, prefs.repostEachTime).decide(job.notify, picked, now)) post(job.watch.index, r.title, r.body)
         return false
     }
 

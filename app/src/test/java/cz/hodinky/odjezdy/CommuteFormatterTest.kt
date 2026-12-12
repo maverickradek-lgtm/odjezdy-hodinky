@@ -42,6 +42,20 @@ class CommuteFormatterTest {
         assertEquals("S9 16:51 ZRUŠEN", fmt(train(16, 51, canceled = true)).title)
     }
 
+    @Test fun zruseny_s_nahradou() {
+        val board = GolemioClient.Board(
+            listOf(train(16, 51, canceled = true), train(17, 21, delay = 2, platform = "6"), train(17, 6, headsign = "Strančice")),
+            emptyList(),
+        )
+        val r = CommuteFormatter.format(afternoon, ms(16, 30), target, board, false)
+        assertEquals("S9 16:51 ZRUŠEN → jeď 17:23", r.title)
+        assertTrue(r.body, r.body.contains("Místo něj: S9 17:21 (+2), kolej 6"))
+    }
+
+    @Test fun zruseny_bez_nahrady() {
+        assertTrue(fmt(train(16, 51, canceled = true)).body.contains("hledej v záložce Spojení"))
+    }
+
     @Test fun titulek_odhad_ze_soupravy() {
         val t = train(16, 51, delay = null, platform = null).copy(
             timeMs = ms(16, 57), estimateNote = "Souprava Os 2548 přijede 16:50",

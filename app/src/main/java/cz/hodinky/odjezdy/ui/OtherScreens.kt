@@ -191,7 +191,21 @@ fun SettingsScreen() {
 
         SectionLabel("Telefon a hodinky")
         WhiteCard {
-            SettingSwitch("Hlásit změny na hodinky", "Zrušení, změna koleje nebo zpoždění o 3+ min. Jinak jen začátek hlídání a 10 min před odjezdem.", prefs.repostEachTime) { prefs.repostEachTime = it }
+            SettingSwitch("Hlásit změny na hodinky", "Zrušení, změna koleje nebo zpoždění. Jinak jen začátek hlídání a připomenutí před odjezdem.", prefs.repostEachTime) { prefs.repostEachTime = it }
+            var remind by remember { mutableStateOf(prefs.reminderMin.toString()) }
+            var step by remember { mutableStateOf(prefs.delayStepMin.toString()) }
+            Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    remind, { v -> remind = v; v.toIntOrNull()?.takeIf { it in 1..60 }?.let { prefs.reminderMin = it } },
+                    label = { Text("Připomenout min předem") }, singleLine = true, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                OutlinedTextField(
+                    step, { v -> step = v; v.toIntOrNull()?.takeIf { it in 1..30 }?.let { prefs.delayStepMin = it } },
+                    label = { Text("Hlásit zpoždění od min") }, singleLine = true, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+            }
             TextButton(
                 onClick = { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}"))) },
                 modifier = Modifier.padding(horizontal = 8.dp),

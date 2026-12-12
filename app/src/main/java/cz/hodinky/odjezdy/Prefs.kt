@@ -55,6 +55,16 @@ class Prefs(context: Context) {
         get() = sp.getString("widget_style", "light") ?: "light"
         set(v) = sp.edit().putString("widget_style", v).apply()
 
+    /** Připomenutí na hodinky X minut před odjezdem. */
+    var reminderMin: Int
+        get() = sp.getInt("reminder_min", 10)
+        set(v) = sp.edit().putInt("reminder_min", v).apply()
+
+    /** Hlásit změnu zpoždění od Y minut. */
+    var delayStepMin: Int
+        get() = sp.getInt("delay_step_min", 3)
+        set(v) = sp.edit().putInt("delay_step_min", v).apply()
+
     /** Instalovat nové verze automaticky na pozadí. */
     var autoUpdate: Boolean
         get() = sp.getBoolean("auto_update", true)
