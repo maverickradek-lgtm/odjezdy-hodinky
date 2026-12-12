@@ -24,6 +24,11 @@ object PidAlerts {
     fun forLines(lines: Collection<String>, nowMs: Long = System.currentTimeMillis()): List<String> {
         if (lines.isEmpty()) return emptyList()
         val all = try { fetch(nowMs) } catch (e: Exception) { return emptyList() }
+        return filterFor(all, lines, nowMs)
+    }
+
+    /** Texty mimořádností platných v [nowMs] pro některou z [lines]. */
+    fun filterFor(all: List<Alert>, lines: Collection<String>, nowMs: Long): List<String> {
         return all.filter { a ->
             a.lines.any { l -> lines.any { it.equals(l, ignoreCase = true) } } &&
                 (a.fromMs == null || a.fromMs <= nowMs) && (a.toMs == null || nowMs <= a.toMs)

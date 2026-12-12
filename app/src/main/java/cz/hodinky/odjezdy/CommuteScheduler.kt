@@ -20,9 +20,11 @@ object CommuteScheduler {
     data class Next(val watch: CommuteWatch, val startAt: ZonedDateTime, val target: ZonedDateTime)
 
     /** Nejbližší budoucí začátek hlídání (nebo hlídání, které právě mělo začít). */
-    fun next(prefs: Prefs, now: ZonedDateTime = ZonedDateTime.now(CommuteWatch.ZONE)): Next? {
+    fun next(prefs: Prefs, now: ZonedDateTime = ZonedDateTime.now(CommuteWatch.ZONE)): Next? = nextOf(prefs.watches(), now)
+
+    fun nextOf(watches: List<CommuteWatch>, now: ZonedDateTime): Next? {
         val candidates = mutableListOf<Next>()
-        for (w in prefs.watches().filter { it.enabled && it.stopIds.isNotEmpty() }) {
+        for (w in watches.filter { it.enabled && it.stopIds.isNotEmpty() }) {
             for (dayOffset in 0..7) {
                 val day = now.plusDays(dayOffset.toLong())
                 if (!w.isActiveDay(day)) continue
@@ -39,7 +41,10 @@ object CommuteScheduler {
 
     /** Hlídání, které by mělo běžet právě teď (např. po uložení nastavení uprostřed okna). */
     fun activeNow(prefs: Prefs, now: ZonedDateTime = ZonedDateTime.now(CommuteWatch.ZONE)): List<CommuteWatch> =
-        prefs.watches().filter { w ->
+        activeOf(prefs.watches(), now)
+
+    fun activeOf(watches: List<CommuteWatch>, now: ZonedDateTime): List<CommuteWatch> =
+        watches.filter { w ->
             if (!w.enabled || w.stopIds.isEmpty() || !w.isActiveDay(now)) return@filter false
             val target = w.targetOn(now)
             val start = target.minusMinutes(w.leadMin.toLong())

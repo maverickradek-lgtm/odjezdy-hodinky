@@ -1,0 +1,28 @@
+{
+  "stops": [{"stop_id": "U142Z301", "stop_name": "Praha hl.n."}],
+  "departures": [
+    {
+      "arrival_timestamp": {"predicted": "2026-12-14T16:49:00+01:00", "scheduled": "2026-12-14T16:49:00+01:00"},
+      "departure_timestamp": {"predicted": "2026-12-14T16:55:00+01:00", "scheduled": "2026-12-14T16:51:00+01:00", "minutes": "4"},
+      "delay": {"is_available": true, "minutes": 4, "seconds": 240},
+      "route": {"short_name": "S9", "type": 2, "is_night": false},
+      "stop": {"id": "U142Z301", "platform_code": "5"},
+      "trip": {"id": "1309_2555_241214", "headsign": "Benešov u Prahy", "short_name": "Os 2555", "is_canceled": false}
+    },
+    {
+      "departure_timestamp": {"predicted": "2026-12-14T16:58:00+01:00", "scheduled": "2026-12-14T16:58:00+01:00"},
+      "delay": {"is_available": false, "minutes": null},
+      "route": {"short_name": "S9", "type": 2},
+      "stop": {"id": "U142Z301", "platform_code": null},
+      "trip": {"id": "1309_2557_241214", "headsign": "Strančice", "short_name": "Os 2557", "is_canceled": false}
+    },
+    {
+      "departure_timestamp": {"predicted": "2026-12-14T16:52:00+01:00", "scheduled": "2026-12-14T16:52:00+01:00"},
+      "delay": {"is_available": true, "minutes": 0},
+      "route": {"short_name": "R49", "type": 2},
+      "stop": {"id": "U142Z301", "platform_code": "3"},
+      "trip": {"id": "R49_1", "headsign": "Benešov u Prahy", "short_name": "R 1041", "is_canceled": true}
+    }
+  ],
+  "infotexts": [{"text": "Výluka na lince S9 ", "valid_from": null}]
+}

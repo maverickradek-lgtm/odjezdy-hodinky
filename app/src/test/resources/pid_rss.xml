@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>PID mimořádnosti</title>
+    <item>
+      <title>Porucha zabezpečovacího zařízení mezi Strančicemi a Mirošovicemi</title>
+      <line>S9</line>
+      <line>R49</line>
+      <dateFrom>1797238800</dateFrom>
+      <dateTo>1797260400</dateTo>
+    </item>
+    <item>
+      <title>Omezení provozu tramvají v Ječné</title>
+      <line>22</line>
+      <dateFrom>1797238800</dateFrom>
+    </item>
+    <item>
+      <title>Starší událost na S9</title>
+      <line>S9</line>
+      <dateFrom>1700000000</dateFrom>
+      <dateTo>1700003600</dateTo>
+    </item>
+  </channel>
+</rss>

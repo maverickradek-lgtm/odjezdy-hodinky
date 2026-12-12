@@ -73,4 +73,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+
+    // Jednotkové testy logiky hlídání (běží v CI při každém sestavení).
+    testImplementation("junit:junit:4.13.2")
+    // Skutečné implementace org.json a XmlPull místo prázdných Android stubů.
+    testImplementation("org.json:json:20240303")
+    testImplementation("net.sf.kxml:kxml2:2.3.0")
 }

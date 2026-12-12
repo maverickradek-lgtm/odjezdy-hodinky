@@ -50,7 +50,15 @@ jobs:
       - name: Sestavit APK
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon testReleaseUnitTest assembleRelease
+
+      - name: Výsledky testů
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: app/build/reports/tests/
+          retention-days: 7
 
       - name: Uložit APK z vývojové větve
         if: github.ref != 'refs/heads/main'

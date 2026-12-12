@@ -51,11 +51,7 @@ class CommuteService : Service() {
 
     private class Job(val watch: CommuteWatch, val targetMs: Long, val endMs: Long) {
         var seen = false
-        var posted = false
-        var reminded = false
-        var lastDelay: Int? = null
-        var lastPlatform: String? = null
-        var lastCanceled = false
+        val notify = NotifyPolicy.State()
     }
 
     private lateinit var thread: HandlerThread
@@ -163,47 +159,8 @@ class CommuteService : Service() {
         )
         prefs.lastText = "${r.title}\n${r.body}"
         if (r.finished) return true
-        if (shouldNotify(job, picked, now)) post(job.watch.index, r.title, r.body)
+        if (NotifyPolicy(REMINDER_MIN, DELAY_STEP_MIN, prefs.repostEachTime).decide(job.notify, picked, now)) post(job.watch.index, r.title, r.body)
         return false
-    }
-
-    /** Rozhodne, jestli teď poslat zprávu na hodinky. Většinou ne. */
-    private fun shouldNotify(job: Job, train: GolemioClient.Departure?, now: Long): Boolean {
-        if (!job.posted) {
-            job.posted = true
-            remember(job, train)
-            return true
-        }
-        if (train == null) return false
-        val delay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
-        val minsLeft = (train.timeMs - now) / 60_000
-        var notify = false
-        if (prefs.repostEachTime) {
-            val prevDelay = job.lastDelay
-            if (train.canceled != job.lastCanceled) notify = true
-            if (!train.platform.isNullOrBlank() && job.lastPlatform != null && train.platform != job.lastPlatform) notify = true
-            if (!train.platform.isNullOrBlank() && job.lastPlatform == null) notify = true
-            if ((train.delayKnown || train.estimateNote != null) && (prevDelay == null || kotlin.math.abs(delay - prevDelay) >= DELAY_STEP_MIN)) {
-                // Poprvé známé zpoždění hlásíme jen, když je opravdu nějaké.
-                if (prevDelay != null || delay >= DELAY_STEP_MIN) notify = true
-            }
-        }
-        if (!job.reminded && !train.canceled && minsLeft in 0..REMINDER_MIN.toLong()) {
-            job.reminded = true
-            notify = true
-        }
-        if (notify) {
-            if (minsLeft <= REMINDER_MIN) job.reminded = true
-            remember(job, train)
-        }
-        return notify
-    }
-
-    private fun remember(job: Job, train: GolemioClient.Departure?) {
-        if (train == null) return
-        job.lastCanceled = train.canceled
-        if (!train.platform.isNullOrBlank()) job.lastPlatform = train.platform
-        if (train.delayKnown || train.estimateNote != null) job.lastDelay = train.delayMin ?: ((train.timeMs - train.scheduledMs) / 60_000).toInt()
     }
 
     /** Jednorázové odeslání aktuálního stavu (tlačítko v aplikaci). */
