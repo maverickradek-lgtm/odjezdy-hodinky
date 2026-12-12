@@ -109,6 +109,7 @@ class Prefs(context: Context) {
                 str.mapNotNull { c -> c.digitToIntOrNull()?.takeIf { it in 1..7 }?.let { java.time.DayOfWeek.of(it) } }.toSet()
             } ?: d.days,
             stopName = sp.getString(k + "stopname", d.stopName) ?: "",
+            skipHolidays = sp.getBoolean(k + "noholiday", d.skipHolidays),
         )
     }
 
@@ -125,6 +126,7 @@ class Prefs(context: Context) {
             .putInt(k + "lead", w.leadMin)
             .putString(k + "days", w.days.map { it.value }.sorted().joinToString(""))
             .putString(k + "stopname", w.stopName)
+            .putBoolean(k + "noholiday", w.skipHolidays)
             .apply()
     }
 
@@ -134,7 +136,24 @@ class Prefs(context: Context) {
 
     fun hasWatch(i: Int): Boolean = i in watchIds()
 
-    fun watches(): List<CommuteWatch> = watchIds().map { watch(it) }
+    fun watches(): List<CommuteWatch> {
+        loadPause()
+        return watchIds().map { watch(it) }
+    }
+
+    /** Přeskočený den a dovolená (společné pro všechny hlídané spoje). */
+    var pause: DaysOff.Pause
+        get() = loadPause()
+        set(v) {
+            sp.edit().putString("skip_date", v.skipDate?.toString() ?: "")
+                .putString("pause_until", v.pauseUntil?.toString() ?: "").apply()
+            DaysOff.pause = v
+        }
+
+    private fun loadPause(): DaysOff.Pause {
+        fun date(key: String) = sp.getString(key, "")?.takeIf { it.isNotBlank() }?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() }
+        return DaysOff.Pause(date("skip_date"), date("pause_until")).also { DaysOff.pause = it }
+    }
 
     /** Přidá nový hlídaný spoj a vrátí ho (uložený). */
     fun addWatch(template: CommuteWatch? = null): CommuteWatch {

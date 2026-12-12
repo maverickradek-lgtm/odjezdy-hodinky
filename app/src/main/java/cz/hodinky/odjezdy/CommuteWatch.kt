@@ -32,6 +32,8 @@ data class CommuteWatch(
     val toleranceMin: Int = 15,
     /** Název zastávky pro zobrazení (doplní se při výběru ze seznamu). */
     val stopName: String = "",
+    /** Ve státní svátek nehlídat. */
+    val skipHolidays: Boolean = true,
 ) {
     companion object {
         val ZONE: ZoneId = ZoneId.of("Europe/Prague")
@@ -74,7 +76,15 @@ data class CommuteWatch(
     private fun words(s: String) = s.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
     fun isActiveDay(date: ZonedDateTime): Boolean =
-        date.dayOfWeek in days
+        date.dayOfWeek in days && offReason(date) == null
+
+    /** Proč se v tento den nehlídá (svátek, přeskočeno, pauza), nebo null. Dny v týdnu neřeší. */
+    fun offReason(date: ZonedDateTime): String? {
+        val d = date.withZoneSameInstant(ZONE).toLocalDate()
+        DaysOff.pause.reason(d)?.let { return it }
+        if (skipHolidays) DaysOff.holiday(d)?.let { return "svátek – $it" }
+        return null
+    }
 
     /** Plánovaný čas tohoto spoje pro daný den. */
     fun targetOn(day: ZonedDateTime): ZonedDateTime =

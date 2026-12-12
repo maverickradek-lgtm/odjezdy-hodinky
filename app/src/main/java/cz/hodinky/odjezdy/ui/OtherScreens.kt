@@ -270,6 +270,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
     var excl by remember { mutableStateOf(w.headsignExclude) }
     var lead by remember { mutableStateOf(w.leadMin.toString()) }
     var days by remember { mutableStateOf(w.days) }
+    var noHoliday by remember { mutableStateOf(w.skipHolidays) }
     var expanded by remember { mutableStateOf(startExpanded) }
     var saved by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -290,6 +291,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
         headsignExclude = excl.trim(),
         leadMin = lead.toIntOrNull()?.coerceIn(5, 120) ?: w.leadMin,
         days = days,
+        skipHolidays = noHoliday,
     )
 
     SectionLabel(label)
@@ -345,6 +347,10 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
                             )
                         }
                     }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Ve státní svátek nehlídat", fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Switch(noHoliday, { noHoliday = it })
                 }
                 OutlinedTextField(
                     lines, { lines = it }, label = { Text("Linky (např. S9, 22) – prázdné = všechny vlaky") },

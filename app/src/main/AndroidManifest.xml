@@ -74,6 +74,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".SkipTodayReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".WidgetProvider"
             android:exported="true"
             android:label="Odjezdy – můj vlak">

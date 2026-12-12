@@ -28,7 +28,7 @@ object WidgetCache {
     fun save(ctx: Context, s: CommuteStatus) {
         val t = s.train
         sp(ctx).edit()
-            .putString("label", s.watch.label)
+            .putString("label", s.watch.label + (CommuteScheduler.todayOff(Prefs(ctx))?.let { " · dnes nehlídám" } ?: ""))
             .putString("route", s.train?.headsign ?: "")
             .putString("line", t?.line ?: s.watch.lines.firstOrNull() ?: "")
             .putLong("sched", t?.scheduledMs ?: s.targetMs)

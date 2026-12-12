@@ -35,7 +35,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.app.DatePickerDialog
 import cz.hodinky.odjezdy.CommuteRepository
+import cz.hodinky.odjezdy.CommuteScheduler
+import cz.hodinky.odjezdy.DaysOff
+import java.time.LocalDate
 import cz.hodinky.odjezdy.CommuteService
 import cz.hodinky.odjezdy.CommuteStatus
 import cz.hodinky.odjezdy.CommuteWatch
@@ -81,6 +85,8 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
             else IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, contentDescription = "Obnovit") }
         }
 
+        if (prefs.apiKey.isNotBlank()) PauseControls(prefs, nowMs) { reload++ }
+
         val s = status
         when {
             prefs.apiKey.isBlank() -> EmptyState("Chybí API klíč Golemio", "Vlož ho v Nastavení.", "Otevřít nastavení", onOpenSettings)
@@ -118,6 +124,53 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
                     Text("Poslat na hodinky")
                 }
             }
+        }
+    }
+}
+
+/** Svátek / přeskočený den / dovolená: stav a tlačítka. */
+@Composable
+private fun PauseControls(prefs: Prefs, nowMs: Long, onChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    var tick by remember { mutableIntStateOf(0) }
+    val today = remember(nowMs, tick) { ZonedDateTime.now(CommuteWatch.ZONE) }
+    val pause = remember(nowMs, tick) { prefs.pause }
+    val off = remember(nowMs, tick) { CommuteScheduler.todayOff(prefs, today) }
+    val hasToday = remember(nowMs, tick) { prefs.watches().any { it.enabled && it.stopIds.isNotEmpty() && today.dayOfWeek in it.days } }
+    val date = today.toLocalDate()
+    val paused = pause.pauseUntil?.takeIf { !it.isBefore(date) }
+
+    fun changed(p: DaysOff.Pause) {
+        prefs.pause = p
+        if (CommuteScheduler.todayOff(prefs) != null) CommuteService.stop(ctx)
+        CommuteScheduler.schedule(ctx)
+        tick++
+        onChanged()
+    }
+
+    if (off != null) {
+        Spacer(Modifier.height(8.dp))
+        AlertCard("Dnes se nehlídá", off.replaceFirstChar { it.uppercase() } + ". Hlídání se samo vrátí další den podle plánu.")
+    }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        if (pause.skipDate == date) {
+            TextButton(onClick = { changed(pause.copy(skipDate = null)) }) { Text("Zrušit přeskočení") }
+        } else if (hasToday && off == null) {
+            TextButton(onClick = { changed(pause.copy(skipDate = date)) }) { Text("Přeskočit dnešek") }
+        }
+        if (paused != null) {
+            TextButton(onClick = { changed(pause.copy(pauseUntil = null)) }) {
+                Text("Zrušit pauzu do ${paused.format(DateTimeFormatter.ofPattern("d. M."))}")
+            }
+        } else {
+            TextButton(onClick = {
+                DatePickerDialog(ctx, { _, y, m, d ->
+                    changed(pause.copy(pauseUntil = LocalDate.of(y, m + 1, d)))
+                }, date.year, date.monthValue - 1, date.dayOfMonth).apply {
+                    setTitle("Dovolená – nehlídat do")
+                    datePicker.minDate = System.currentTimeMillis()
+                }.show()
+            }) { Text("Dovolená…") }
         }
     }
 }

@@ -51,6 +51,25 @@ object CommuteScheduler {
             !now.isBefore(start) && now.isBefore(target.plusMinutes(w.toleranceMin.toLong()))
         }
 
+    /** Proč se dnes nehlídá (když by se jinak hlídalo), nebo null. */
+    fun todayOff(prefs: Prefs, now: ZonedDateTime = ZonedDateTime.now(CommuteWatch.ZONE)): String? =
+        todayOffOf(prefs.watches(), now)
+
+    fun todayOffOf(watches: List<CommuteWatch>, now: ZonedDateTime): String? {
+        val today = watches.filter { it.enabled && it.stopIds.isNotEmpty() && now.dayOfWeek in it.days }
+        if (today.isEmpty()) return null
+        val reasons = today.map { it.offReason(now) }
+        return if (reasons.all { it != null }) reasons.first() else null
+    }
+
+    /** Přeskočí dnešek: zastaví běžící hlídání a naplánuje další pracovní den. */
+    fun skipToday(ctx: Context) {
+        val prefs = Prefs(ctx)
+        prefs.pause = prefs.pause.copy(skipDate = ZonedDateTime.now(CommuteWatch.ZONE).toLocalDate())
+        CommuteService.stop(ctx)
+        schedule(ctx)
+    }
+
     private fun pendingIntent(ctx: Context, watchIndex: Int): PendingIntent =
         PendingIntent.getBroadcast(
             ctx, 100,
@@ -94,6 +113,24 @@ class CommuteAlarmReceiver : BroadcastReceiver() {
         val idx = intent.getIntExtra(CommuteScheduler.EXTRA_WATCH, -1)
         if (idx >= 0) CommuteService.start(context, idx)
         CommuteScheduler.schedule(context)
+    }
+}
+
+/** Akce „Přeskočit dnes“ z upozornění. */
+class SkipTodayReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        CommuteScheduler.skipToday(context)
+        context.getSystemService(android.app.NotificationManager::class.java)?.let { nm ->
+            nm.notify(
+                CommuteService.ID_SKIPPED,
+                android.app.Notification.Builder(context, "running")
+                    .setSmallIcon(R.drawable.ic_tram)
+                    .setContentTitle("Dnes se nehlídá")
+                    .setContentText(CommuteScheduler.schedule(context))
+                    .setAutoCancel(true)
+                    .build()
+            )
+        }
     }
 }
 

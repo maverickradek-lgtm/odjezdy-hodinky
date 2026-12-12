@@ -32,6 +32,20 @@ class CommuteService : Service() {
         private const val REMINDER_MIN = 10
         private const val DELAY_STEP_MIN = 3
         const val ACTION_STOP = "cz.hodinky.odjezdy.COMMUTE_STOP"
+        const val ID_SKIPPED = 15
+
+        /** Ukončí hlídání (např. po „Přeskočit dnes“). */
+        fun stop(ctx: Context) {
+            ctx.stopService(Intent(ctx, CommuteService::class.java))
+        }
+
+        fun skipTodayAction(ctx: Context): Notification.Action {
+            val pi = PendingIntent.getBroadcast(
+                ctx, 7, Intent(ctx, SkipTodayReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            return Notification.Action.Builder(null, "Přeskočit dnes", pi).build()
+        }
         const val ACTION_SEND_ONCE = "cz.hodinky.odjezdy.COMMUTE_SEND_ONCE"
 
         fun start(ctx: Context, watchIndex: Int) {
@@ -196,6 +210,7 @@ class CommuteService : Service() {
                 )
             )
             .setCategory(Notification.CATEGORY_REMINDER)
+            .addAction(skipTodayAction(this))
             .setAutoCancel(true)
             .setShowWhen(true)
             .setWhen(System.currentTimeMillis())
@@ -213,6 +228,7 @@ class CommuteService : Service() {
             .setContentTitle("Hlídám vlak")
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Zastavit", stopPi).build())
+            .addAction(skipTodayAction(this))
             .build()
     }
 }
