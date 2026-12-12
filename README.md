@@ -16,6 +16,8 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
   - kolik minut předem začít hlídat.
 - Spoj s přestupy přidáte jedním klepnutím: najděte ho v záložce Spojení a v detailu dejte „Hlídat tento spoj“. Každý úsek se přidá samostatně.
 - Hlídání se spouští samo (přesný budík, funguje i po restartu telefonu).
+- Ve státní svátky (včetně Velikonoc) se nehlídá, u každého spoje lze vypnout. „Přeskočit dnešek“ a „Dovolená…“ do zvoleného data jsou na úvodní obrazovce, přeskočit jde i z upozornění. Hlídání se pak samo vrátí.
+- Volitelný čas cesty na zastávku: upozornění i úvodní obrazovka ukážou „Vyraz v 6:12 (za 7 min)“, a když už to nestihnete, nabídnou další spoj.
 - Upozornění ukazuje:
   - skutečný odjezd se zpožděním,
   - kolej nebo nástupiště (už v titulku),
@@ -26,7 +28,9 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
 - Upozornění chodí jen když je co říct, aby hodinky zbytečně nevibrovaly:
   - začátek hlídání,
   - 10 minut před odjezdem,
-  - zrušení spoje, nová nebo změněná kolej, zpoždění změněné o 3 a více minut.
+  - zrušení spoje (s náhradním spojem), nová nebo změněná kolej, zpoždění změněné o 3 a více minut.
+  - Připomenutí i práh zpoždění jdou změnit v Nastavení.
+- Když se 3× po sobě nepodaří načíst data, přijde jedno varování místo tichého selhání.
 - Upozornění zůstávají v historii hodinek. Kdykoli je jde poslat i ručně tlačítkem „Poslat na hodinky“.
 
 ### Domovská obrazovka a widget
@@ -50,6 +54,9 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
 - Odjezdy z nejbližších zastávek podle GPS, i jako dlaždice v rychlém nastavení.
 
 ### Aplikace
+- Statistika spolehlivosti hlídaného spoje za 30 dní (průměrné zpoždění, kolikrát včas, zrušení).
+- Kontrola v Nastavení: upozornění, baterie, přesné budíky, platnost API klíče a poslední úspěšné hlídání každého spoje.
+- Záloha a obnovení nastavení do souboru (API klíč jen na přání).
 - Světlý, tmavý nebo systémový vzhled.
 - Automatické aktualizace z GitHub Releases. Na Androidu 12+ se instalují na pozadí bez potvrzování, ale nikdy během hlídání spoje. V Nastavení jde funkce vypnout.
 
@@ -68,6 +75,6 @@ PID nezveřejňuje přesný důvod zpoždění konkrétního vlaku. Aplikace pro
 4. V aplikaci hodinek (Mi Fitness → Oznámení) zapněte upozornění z aplikace „Odjezdy“.
 
 ## Sestavení
-- Každý push do `main` sestaví podepsané APK přes GitHub Actions a vydá ho jako nový release.
+- Každý push do `main` spustí jednotkové testy logiky hlídání (`app/src/test`), sestaví podepsané APK přes GitHub Actions a vydá ho jako nový release. Když test neprojde, nic se nevydá.
 - Ručně: `./gradlew assembleDebug` (JDK 17, Android SDK 35).
 - Požadavky: Android 11+ (minSdk 30).
