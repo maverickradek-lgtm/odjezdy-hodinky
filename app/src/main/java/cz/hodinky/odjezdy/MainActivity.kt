@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import cz.hodinky.odjezdy.ui.C
+import cz.hodinky.odjezdy.ui.GuideScreen
 import cz.hodinky.odjezdy.ui.HomeScreen
 import cz.hodinky.odjezdy.ui.NearbyScreen
 import cz.hodinky.odjezdy.ui.OdjezdyTheme
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
                             is Screen.Trip -> key(top) { TripScreen(top) }
                             is Screen.JourneyDetail -> key(top) { JourneyDetailScreen(top.journey) }
                             is Screen.StopBoard -> key(top) { StopBoardScreen(top.group) }
+                            is Screen.Guide -> GuideScreen()
                             null -> when (tab) {
                                 TAB_SEARCH -> SearchScreen()
                                 TAB_NEARBY -> NearbyScreen()

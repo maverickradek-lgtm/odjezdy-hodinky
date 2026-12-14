@@ -135,6 +135,10 @@ fun SettingsScreen() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         Text("Nastavení", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(start = 20.dp, top = 16.dp))
+        Row(Modifier.padding(horizontal = 12.dp)) {
+            TextButton(onClick = { Nav.open(Screen.Guide) }) { Text("Návod") }
+            TextButton(onClick = { AppLinks.shareApp(ctx) }) { Text("Sdílet aplikaci") }
+        }
 
         var ids by remember { mutableStateOf(prefs.watchIds()) }
         var newId by remember { mutableStateOf(-1) }

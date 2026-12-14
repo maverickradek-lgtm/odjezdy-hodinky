@@ -4,9 +4,34 @@ import android.content.Context
 import android.content.SharedPreferences
 
 /** Nastavení aplikace uložené v telefonu (SharedPreferences). */
-class Prefs(context: Context) {
-    val sp: SharedPreferences =
-        context.getSharedPreferences("odjezdy", Context.MODE_PRIVATE)
+class Prefs(val sp: SharedPreferences) {
+    constructor(context: Context) : this(context.getSharedPreferences("odjezdy", Context.MODE_PRIVATE))
+
+    init {
+        migrateDefaults()
+    }
+
+    /**
+     * Uložené nastavení se nikdy nepřepisuje výchozími hodnotami z nové verze:
+     * - Kdo aplikaci už používal (cokoli uloženo), tomu se jednou natrvalo uloží spoje tak,
+     *   jak je dosud viděl (včetně starých výchozích ranní/odpolední vlak), aby je změna výchozích
+     *   hodnot v budoucnu neovlivnila.
+     * - Nový uživatel dostane jen jeden vypnutý vzorový spoj k úpravě.
+     */
+    private fun migrateDefaults() {
+        if (sp.getInt("defaults_v", 0) >= DEFAULTS_VERSION) return
+        val existing = sp.all.keys.any { it != "defaults_v" }
+        val e = sp.edit()
+        if (existing) {
+            val ids = watchIds()
+            ids.forEach { saveWatch(watch(it, CommuteWatch.legacyDefaults(it))) }
+            e.putString("watch_ids", ids.joinToString(","))
+        } else {
+            saveWatch(CommuteWatch.sample(0))
+            e.putString("watch_ids", "0")
+        }
+        e.putInt("defaults_v", DEFAULTS_VERSION).commit()
+    }
 
     var apiKey: String
         get() = sp.getString("api_key", "") ?: ""
@@ -100,8 +125,7 @@ class Prefs(context: Context) {
         else -> showOther
     }
 
-    fun watch(i: Int): CommuteWatch {
-        val d = CommuteWatch.defaults(i)
+    fun watch(i: Int, d: CommuteWatch = CommuteWatch.defaults(i)): CommuteWatch {
         val k = "w${i}_"
         return CommuteWatch(
             index = i,
@@ -189,5 +213,9 @@ class Prefs(context: Context) {
         val e = sp.edit()
         sp.all.keys.filter { it.startsWith(k) }.forEach { e.remove(it) }
         e.apply()
+    }
+
+    companion object {
+        const val DEFAULTS_VERSION = 1
     }
 }

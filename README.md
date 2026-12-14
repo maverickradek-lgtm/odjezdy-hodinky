@@ -68,11 +68,30 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
 
 PID nezveřejňuje přesný důvod zpoždění konkrétního vlaku. Aplikace proto ukazuje platné mimořádnosti na lince.
 
-## Nastavení telefonu
-1. Povolte polohu, upozornění a „Budíky a připomínky“.
-2. V Nastavení aplikace vložte API klíč Golemio.
-3. Baterie aplikace: **Bez omezení**, a povolte automatické spouštění. Jinak systém může hlídání zastavit (týká se hlavně realme, Xiaomi a dalších).
-4. V aplikaci hodinek (Mi Fitness → Oznámení) zapněte upozornění z aplikace „Odjezdy“.
+## Jak začít (návod pro nové uživatele)
+Stručný návod je i přímo v aplikaci: **Nastavení → Návod**.
+
+1. **Instalace.** V telefonu otevřete [poslední verzi](../../releases/latest) a stáhněte soubor `Odjezdy-1.x.apk`. Klepněte na něj a povolte instalaci z prohlížeče, telefon se na to sám zeptá. Další verze se pak instalují samy.
+2. **API klíč Golemio (zdarma).** Živá data poskytuje [Golemio](https://api.golemio.cz), datová platforma hl. m. Prahy.
+   - Na https://api.golemio.cz/api-keys se zaregistrujte e-mailem a potvrďte odkaz v e-mailu.
+   - Přihlaste se a vygenerujte nový API klíč.
+   - Klíč zkopírujte a vložte v aplikaci v **Nastavení → Data → API klíč Golemio**. Klíč je osobní, nikomu ho neposílejte.
+3. **Hlídaný spoj.** V Nastavení upravte vzorový spoj nebo přidejte nový tlačítkem „+ Přidat hlídaný spoj“.
+   - Vyberte zastávku podle názvu, čas odjezdu a dny.
+   - U vlaku zadejte linku (např. `S9`) a do „Jede přes / do“ stanici, kam jedete.
+   - Spoj zapněte přepínačem.
+   - Spoj s přestupem najdete v záložce **Spojení**. V detailu dejte „Hlídat tento spoj“ a každý úsek se přidá sám.
+4. **Běh na pozadí.** Povolte upozornění. V *Informace o aplikaci → Baterie* nastavte **Bez omezení** a povolte **automatické spouštění**. Bez toho systém hlídání po chvíli ukončí.
+   - realme / OPPO / OnePlus: Baterie → Povolit aktivitu na pozadí + Automatické spouštění.
+   - Xiaomi / Redmi / POCO: Spořič baterie → Bez omezení + Automatické spouštění.
+   - Samsung: Baterie → Neomezeno a vyjmout aplikaci z „Uspávaných aplikací“.
+
+   Jestli je vše v pořádku, ukáže **Nastavení → Kontrola**.
+5. **Hodinky.** Aplikace posílá běžná upozornění. Na hodinky je přepošle jejich aplikace (Mi Fitness, Zepp, Galaxy Wearable, Garmin Connect…). Stačí v ní povolit upozornění z aplikace „Odjezdy“.
+
+Aktualizace nikdy nemění uložené nastavení. Hlídané spoje, klíč i předvolby zůstávají. Pro jistotu lze nastavení zálohovat do souboru (Nastavení → Záloha nastavení).
+
+Aplikace není oficiální aplikací PID ani ROPID. Používá veřejně dostupná otevřená data.
 
 ## Sestavení
 - Každý push do `main` spustí jednotkové testy logiky hlídání (`app/src/test`), sestaví podepsané APK přes GitHub Actions a vydá ho jako nový release. Když test neprojde, nic se nevydá.

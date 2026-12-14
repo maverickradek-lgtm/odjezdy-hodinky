@@ -58,7 +58,21 @@ data class CommuteWatch(
          */
         @Volatile var via: ((GolemioClient.Departure, String) -> Boolean)? = null
 
-        fun defaults(index: Int): CommuteWatch = when (index) {
+        /** Výchozí hodnoty nového spoje (prázdný, k vyplnění). */
+        fun defaults(index: Int): CommuteWatch =
+            CommuteWatch(index, true, "Spoj ${index + 1}", emptyList(), LocalTime.of(7, 0), emptyList(), "", "", 30)
+
+        /** Vzorový spoj pro první spuštění: vypnutý, jen ukazuje, jak nastavení vypadá. */
+        fun sample(index: Int): CommuteWatch = CommuteWatch(
+            index, false, "Vzor: ráno do práce", listOf("U142Z301"), LocalTime.of(7, 30),
+            emptyList(), "", "", 30, stopName = "Praha hl.n.",
+        )
+
+        /**
+         * Výchozí hodnoty verzí do 1.37 (ranní a odpolední S9 Mirošovice ↔ Praha).
+         * Používají se jen jednou, při převodu nastavení starších instalací – nikdy pro nové uživatele.
+         */
+        fun legacyDefaults(index: Int): CommuteWatch = when (index) {
             0 -> CommuteWatch(
                 0, true, "Ráno do Prahy", listOf("U1863Z301"), LocalTime.of(6, 25),
                 listOf("S9"), "Praha", "", 30, stopName = "Mirošovice u Prahy",
@@ -67,7 +81,7 @@ data class CommuteWatch(
                 1, true, "Odpoledne domů", listOf("U142Z301"), LocalTime.of(16, 51),
                 listOf("S9"), "", "Praha,Strančice", 30, stopName = "Praha hl.n.",
             )
-            else -> CommuteWatch(index, true, "Spoj ${index + 1}", emptyList(), LocalTime.of(7, 0), emptyList(), "", "", 30)
+            else -> defaults(index)
         }
 
         fun parseTime(s: String): LocalTime? = try {

@@ -16,6 +16,7 @@ sealed class Screen {
 
     data class JourneyDetail(val journey: Journey) : Screen()
     data class StopBoard(val group: Int) : Screen()
+    data object Guide : Screen()
 }
 
 object Nav {

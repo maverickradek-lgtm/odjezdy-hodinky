@@ -89,8 +89,11 @@ fun HomeScreen(onOpenSettings: () -> Unit) {
 
         val s = status
         when {
-            prefs.apiKey.isBlank() -> EmptyState("Chybí API klíč Golemio", "Vlož ho v Nastavení.", "Otevřít nastavení", onOpenSettings)
-            s == null && !loading -> EmptyState("Žádný sledovaný vlak", "Zapni ranní nebo odpolední vlak v Nastavení.", "Otevřít nastavení", onOpenSettings)
+            prefs.apiKey.isBlank() -> {
+                EmptyState("Vítej! Začni API klíčem", "Živá data potřebují bezplatný klíč Golemio. Návod ukáže, kde ho získáš.", "Otevřít návod") { Nav.open(Screen.Guide) }
+                TextButton(onClick = onOpenSettings, modifier = Modifier.padding(horizontal = 12.dp)) { Text("Klíč už mám – do Nastavení") }
+            }
+            s == null && !loading -> EmptyState("Žádný hlídaný spoj", "Zapni nebo přidej spoj v Nastavení.", "Otevřít nastavení", onOpenSettings)
             s == null -> Spacer(Modifier.height(200.dp))
             else -> {
                 HeroCard(s, nowMs)

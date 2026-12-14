@@ -36,6 +36,6 @@ object TestData {
         TestData::class.java.classLoader!!.getResourceAsStream(name)!!.bufferedReader(Charsets.UTF_8).use { it.readText() }
 
     /** Radkovy dva výchozí spoje. */
-    val morning = CommuteWatch.defaults(0)
-    val afternoon = CommuteWatch.defaults(1)
+    val morning = CommuteWatch.legacyDefaults(0)
+    val afternoon = CommuteWatch.legacyDefaults(1)
 }
