@@ -16,6 +16,8 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
   - kolik minut předem začít hlídat.
 - Spoj s přestupy přidáte jedním klepnutím: najděte ho v záložce Spojení a v detailu dejte „Hlídat tento spoj“. Každý úsek se přidá samostatně.
 - Hlídání se spouští samo (přesný budík, funguje i po restartu telefonu).
+- **Přestupy:** když přidáte spojení s přestupem, úseky se propojí. Když první spoj nabere takové zpoždění, že přestup nestihnete, přijde upozornění „Přestup … asi nestihneš“ s náhradním spojem. Když se zpoždění zmenší, přijde zpráva, že to zase stihnete.
+- **Sdílení spoje:** u spoje dejte „Sdílet“. Kamarád naskenuje QR kód nebo otevře odkaz a spoj se mu přidá. Funguje i „Přidat sdílený spoj“ ze zkopírované zprávy.
 - Ve státní svátky (včetně Velikonoc) se nehlídá, u každého spoje lze vypnout. „Přeskočit dnešek“ a „Dovolená…“ do zvoleného data jsou na úvodní obrazovce, přeskočit jde i z upozornění. Hlídání se pak samo vrátí.
 - Volitelný čas cesty na zastávku: upozornění i úvodní obrazovka ukážou „Vyraz v 6:12 (za 7 min)“, a když už to nestihnete, nabídnou další spoj.
 - Upozornění ukazuje:
@@ -31,7 +33,7 @@ Odtud je Mi Fitness (nebo jiná aplikace hodinek) přepošle na chytré hodinky,
   - zrušení spoje (s náhradním spojem), nová nebo změněná kolej, zpoždění změněné o 3 a více minut.
   - Připomenutí i práh zpoždění jdou změnit v Nastavení.
 - Když se 3× po sobě nepodaří načíst data, přijde jedno varování místo tichého selhání.
-- Upozornění zůstávají v historii hodinek. Kdykoli je jde poslat i ručně tlačítkem „Poslat na hodinky“.
+- Upozornění zůstávají v historii hodinek. Volitelně lze místo toho přepisovat jednu zprávu na spoj (Nastavení → „Přepisovat jednu zprávu“). Kdykoli je jde poslat i ručně tlačítkem „Poslat na hodinky“.
 
 ### Domovská obrazovka a widget
 - Karta nejbližšího hlídaného spoje: odjezd, zpoždění, kolej, mimořádnosti na lince a další vlaky.
