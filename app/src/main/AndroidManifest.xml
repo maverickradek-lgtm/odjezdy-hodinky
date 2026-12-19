@@ -48,6 +48,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Sdílený hlídaný spoj (odkaz nebo QR kód odjezdy://watch?d=…). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="odjezdy" android:host="watch" />
+            </intent-filter>
         </activity>
 
         <!-- Neviditelná aktivita, přes kterou dlaždice spouští službu (Android vyžaduje viditelnou aplikaci pro spuštění služby s polohou). -->

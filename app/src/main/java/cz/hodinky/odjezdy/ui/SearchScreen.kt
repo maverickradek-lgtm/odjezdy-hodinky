@@ -465,23 +465,36 @@ fun JourneyDetailScreen(j: Journey) {
 private fun addJourneyWatches(ctx: Context, tt: Timetable, j: Journey): String {
     val prefs = Prefs(ctx)
     val rides = j.rides
+    var prev: CommuteWatch? = null
     rides.forEachIndexed { i, r ->
         val from = tt.patStops[r.pattern][r.fromPos]
         val to = tt.patStops[r.pattern][r.toPos]
         val fromName = tt.groupName[tt.stopGroup[from]]
         val toName = tt.groupName[tt.stopGroup[to]]
-        val min = ((r.dep % 1440) + 1440) % 1440
-        prefs.addWatch(
+        fun lt(m: Int) = ((m % 1440) + 1440) % 1440
+        val dep = lt(r.dep)
+        val arr = lt(r.arr)
+        // Čas na přestup = pěší úseky mezi touto a další jízdou (aspoň 1 min).
+        val transfer = if (i < rides.lastIndex) {
+            val a = j.legs.indexOf(r); val b = j.legs.indexOf(rides[i + 1])
+            j.legs.subList(a + 1, b).filterIsInstance<Leg.Walk>().sumOf { it.arr - it.dep }.coerceAtLeast(1)
+        } else 0
+        val w = prefs.addWatch(
             CommuteWatch(
                 index = 0, enabled = true,
                 label = (if (rides.size > 1) "${i + 1}. úsek: " else "") + "$fromName → $toName",
                 stopIds = listOf(tt.stopId[from]),
-                time = java.time.LocalTime.of(min / 60, min % 60),
+                time = java.time.LocalTime.of(dep / 60, dep % 60),
                 lines = listOf(tt.routeName[tt.patRoute[r.pattern]]).filter { it.isNotBlank() },
                 headsignInclude = toName, headsignExclude = "", leadMin = if (i == 0) 30 else 15,
                 stopName = fromName,
+                arrTime = if (i < rides.lastIndex) java.time.LocalTime.of(arr / 60, arr % 60) else null,
+                transferMin = transfer,
             )
         )
+        // Předchozí úsek propojíme s tímto, aby se hlídal přestup.
+        prev?.let { prefs.saveWatch(it.copy(nextWatch = w.index)) }
+        prev = w
     }
     CommuteScheduler.schedule(ctx)
     return if (rides.size > 1) "Přidáno ${rides.size} hlídaných úseků (Po–Pá). Dny upravíš v Nastavení."

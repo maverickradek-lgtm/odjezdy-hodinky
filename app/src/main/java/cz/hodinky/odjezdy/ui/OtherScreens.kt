@@ -159,10 +159,18 @@ fun SettingsScreen() {
                 )
             }
         }
-        OutlinedButton(
-            onClick = { val w = prefs.addWatch(); newId = w.index; ids = prefs.watchIds() },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        ) { Text("+ Přidat hlídaný spoj", color = C.Ink) }
+        var shareMsg by remember { mutableStateOf<String?>(null) }
+        SharedImportDialog { ids = prefs.watchIds(); scheduleText = CommuteScheduler.schedule(ctx) }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { val w = prefs.addWatch(); newId = w.index; ids = prefs.watchIds() }) {
+                Text("+ Přidat spoj", color = C.Ink)
+            }
+            OutlinedButton(onClick = {
+                shareMsg = if (SharedImport.fromClipboard(ctx)) null
+                else "Ve schránce není sdílený spoj. Zkopíruj celou zprávu s odkazem odjezdy://… a zkus to znovu."
+            }) { Text("Přidat sdílený spoj", color = C.Ink) }
+        }
+        shareMsg?.let { Text(it, color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp)) }
         Text(
             "Tip: spoj s přestupem najdi v záložce Spojení a v detailu dej „Hlídat tento spoj“ – každý úsek se přidá sám.",
             color = C.InkSoft, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp),
@@ -202,6 +210,11 @@ fun SettingsScreen() {
         SectionLabel("Telefon a hodinky")
         WhiteCard {
             SettingSwitch("Hlásit změny na hodinky", "Zrušení, změna koleje nebo zpoždění. Jinak jen začátek hlídání a připomenutí před odjezdem.", prefs.repostEachTime) { prefs.repostEachTime = it }
+            SettingSwitch(
+                "Přepisovat jednu zprávu",
+                "Místo nové zprávy při každé změně se přepíše ta poslední. V historii hodinek pak zůstane jen aktuální stav. Hodinky zavibrují stejně jako dosud.",
+                prefs.singleMessage,
+            ) { prefs.singleMessage = it }
             var remind by remember { mutableStateOf(prefs.reminderMin.toString()) }
             var step by remember { mutableStateOf(prefs.delayStepMin.toString()) }
             Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -410,6 +423,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
     var expanded by remember { mutableStateOf(startExpanded) }
     var saved by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
 
     // Název zastávky pro starší nastavení, kde je jen id.
     val shownName = stopName.ifBlank {
@@ -431,13 +445,15 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
         walkMin = walk.toIntOrNull()?.coerceIn(0, 120) ?: 0,
     )
 
+    if (sharing) ShareWatchDialog(current(), onDismiss = { sharing = false })
     SectionLabel(label)
     WhiteCard {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Odjezd $time · ${CommuteWatch.daysText(days)}", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (stopIds.isEmpty()) "Vyber zastávku" else "$shownName · hlídat $lead min předem",
+                    if (stopIds.isEmpty()) "Vyber zastávku" else "$shownName · hlídat $lead min předem" +
+                        (if (w.chained) " · hlídá přestup (${w.transferMin} min)" else ""),
                     fontSize = 13.sp, color = if (stopIds.isEmpty()) C.Bad else C.InkSoft,
                 )
             }
@@ -503,6 +519,7 @@ private fun WatchEditor(w: CommuteWatch, startExpanded: Boolean, onSave: (Commut
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Button(onClick = { onSave(current()); saved = true }) { Text("Uložit") }
+                    TextButton(onClick = { onSave(current()); sharing = true }, enabled = stopIds.isNotEmpty()) { Text("Sdílet") }
                     Spacer(Modifier.weight(1f))
                     TextButton(onClick = { if (confirmDelete) onDelete() else confirmDelete = true }) {
                         Text(if (confirmDelete) "Opravdu smazat?" else "Smazat spoj", color = C.Bad)

@@ -73,6 +73,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.core:core-ktx:1.15.0")
+    // QR kód pro sdílení hlídaného spoje.
+    implementation("com.google.zxing:core:3.5.3")
 
     // Jednotkové testy logiky hlídání (běží v CI při každém sestavení).
     testImplementation("junit:junit:4.13.2")

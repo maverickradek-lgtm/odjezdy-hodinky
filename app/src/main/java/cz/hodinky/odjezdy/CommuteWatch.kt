@@ -36,7 +36,13 @@ data class CommuteWatch(
     val skipHolidays: Boolean = true,
     /** Kolik minut trvá cesta na zastávku (0 = nepočítat čas odchodu). */
     val walkMin: Int = 0,
+    /** Přestup: navazující hlídaný spoj (-1 = žádný), plánovaný příjezd na přestup a čas na přestup. */
+    val nextWatch: Int = -1,
+    val arrTime: LocalTime? = null,
+    val transferMin: Int = 0,
 ) {
+    val chained: Boolean get() = nextWatch >= 0 && arrTime != null
+
     companion object {
         val ZONE: ZoneId = ZoneId.of("Europe/Prague")
         val HHMM: DateTimeFormatter = DateTimeFormatter.ofPattern("H:mm")

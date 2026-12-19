@@ -67,6 +67,10 @@ class CommuteService : Service() {
         val failures = FailureTracker(3)
         /** Poslední známý stav sledovaného vlaku (pro historii zpoždění). */
         var last: GolemioClient.Departure? = null
+        /** Přestup: vlak už odjel, hlídáme ho až do příjezdu na přestup. */
+        var departed = false
+        var transferRisk: Boolean? = null
+        val arrMs: Long? = if (watch.chained) TransferCheck.arrivalMs(watch, targetMs) else null
     }
 
     private lateinit var thread: HandlerThread
@@ -135,7 +139,8 @@ class CommuteService : Service() {
             // Ruční test večer po odjezdu: použij zítřejší vlak.
             if (now.isAfter(target.plusMinutes(w.toleranceMin.toLong()))) target = target.plusDays(1)
             val targetMs = target.toInstant().toEpochMilli()
-            jobs[idx] = Job(w, targetMs, targetMs + 90 * 60_000L)
+            val end = maxOf(targetMs + 90 * 60_000L, (TransferCheck.arrivalMs(w, targetMs) ?: 0L) + 45 * 60_000L)
+            jobs[idx] = Job(w, targetMs, end)
         }
         if (jobs.isEmpty()) {
             stopSelf()
@@ -174,6 +179,7 @@ class CommuteService : Service() {
 
     /** Vrací true, když je hlídání hotové. */
     private fun refresh(job: Job, now: Long): Boolean {
+        if (job.departed) return rideToTransfer(job, now)
         val raw = runCatching { CommuteWindow.board(prefs.apiKey, job.watch, job.targetMs, now) }
         raw.exceptionOrNull()?.let { failed(job, now, it.message ?: it.javaClass.simpleName) } ?: run {
             job.failures.onSuccess()
@@ -203,9 +209,63 @@ class CommuteService : Service() {
             ),
         )
         prefs.lastText = "${r.title}\n${r.body}"
-        if (r.finished) return true
+        if (r.finished) {
+            if (job.arrMs == null || picked?.canceled == true) return true
+            job.departed = true
+            return rideToTransfer(job, now)
+        }
+        if (job.arrMs != null && picked != null && !picked.canceled) checkTransfer(job, now, NotifyPolicy.delayOf(picked))
         if (NotifyPolicy(prefs.reminderMin, prefs.delayStepMin, prefs.repostEachTime).decide(job.notify, picked, now, job.watch.walkMin)) post(job.watch.index, r.title, r.body)
         return false
+    }
+
+    /** Po odjezdu: zpoždění z polohy vlaku, kontrola přestupu; hotovo po příjezdu. */
+    private fun rideToTransfer(job: Job, now: Long): Boolean {
+        val arr = job.arrMs ?: return true
+        val last = job.last
+        var delay = last?.let { NotifyPolicy.delayOf(it) } ?: 0
+        last?.tripId?.let { id ->
+            runCatching { cz.hodinky.odjezdy.route.Live.trip(prefs.apiKey, id) }.getOrNull()?.delaySec?.let { delay = Math.round(it / 60.0).toInt() }
+        }
+        if (now > arr + (delay.coerceAtLeast(0) + 3) * 60_000L) return true
+        checkTransfer(job, now, delay)
+        return false
+    }
+
+    /** Upozorní (jednou), když se přestup kvůli zpoždění nestihne, a znovu, když se to zlepší. */
+    private fun checkTransfer(job: Job, now: Long, delayMin: Int) {
+        val arr = job.arrMs ?: return
+        val w = job.watch
+        if (!prefs.hasWatch(w.nextWatch)) return
+        val next = prefs.watch(w.nextWatch)
+        var dep = TransferCheck.nextDepartureMs(next, arr)
+        var risk = TransferCheck.marginMin(arr, delayMin, w.transferMin, dep) < 0
+        var nextLine = next.lines.firstOrNull() ?: "spoj"
+        var alt: GolemioClient.Departure? = null
+        if (risk) {
+            // Možná má zpoždění i navazující spoj – podíváme se na jeho tabuli a hledáme náhradu.
+            val board = runCatching { CommuteWindow.board(prefs.apiKey, next, dep, now, extraAfterMin = 90) }.getOrNull()
+            if (board != null) {
+                CommuteFormatter.pick(next, dep, board.departures)?.let { conn ->
+                    nextLine = conn.line
+                    if (!conn.canceled) {
+                        dep = conn.timeMs
+                        risk = TransferCheck.marginMin(arr, delayMin, w.transferMin, dep) < 0
+                    }
+                }
+                val ready = arr + (delayMin.coerceAtLeast(0) + w.transferMin) * 60_000L
+                alt = board.departures.filter { next.matches(it) && !it.canceled && it.timeMs >= ready }.minByOrNull { it.timeMs }
+            }
+        }
+        if (risk == job.transferRisk) return
+        val before = job.transferRisk
+        job.transferRisk = risk
+        if (risk) {
+            val (title, body) = TransferCheck.missText(w, next, arr, delayMin, dep, nextLine, alt)
+            post(w.index, title, body)
+        } else if (before == true) {
+            post(w.index, "Přestup ${next.stopName.ifBlank { next.label }} zase stihneš", "Zpoždění se zmenšilo na +$delayMin min.")
+        }
     }
 
     /** Jednorázové odeslání aktuálního stavu (tlačítko v aplikaci). */
@@ -228,7 +288,9 @@ class CommuteService : Service() {
     private fun post(watchIndex: Int, title: String, body: String) {
         val nm = getSystemService(NotificationManager::class.java)!!
         // Každá zpráva má vlastní id, aby předchozí zůstaly v seznamu oznámení na hodinkách.
-        val id = ID_WATCH_BASE + 100 + ((System.currentTimeMillis() / 1000) % 100_000).toInt()
+        // Volitelně jedna zpráva na spoj, která se přepisuje (v historii hodinek pak zůstane jen poslední).
+        val id = if (prefs.singleMessage) ID_WATCH_BASE + 1000 + watchIndex
+        else ID_WATCH_BASE + 100_000 + ((System.currentTimeMillis() / 1000) % 100_000).toInt()
         val n = Notification.Builder(this, "watch")
             .setSmallIcon(R.drawable.ic_tram)
             .setContentTitle(title)

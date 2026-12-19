@@ -41,6 +41,7 @@ import cz.hodinky.odjezdy.ui.JourneyDetailScreen
 import cz.hodinky.odjezdy.ui.MainNav
 import cz.hodinky.odjezdy.ui.Nav
 import cz.hodinky.odjezdy.ui.Screen
+import cz.hodinky.odjezdy.ui.SharedImport
 import cz.hodinky.odjezdy.ui.StopBoardScreen
 import cz.hodinky.odjezdy.ui.TripScreen
 import androidx.activity.compose.BackHandler
@@ -81,6 +82,7 @@ class MainActivity : ComponentActivity() {
         applySystemBars()
         DepartureService.ensureChannels(this)
         intent?.getStringExtra(EXTRA_TAB)?.let { tab = it }
+        openShared(intent)
         MainNav.goSearch = { tab = TAB_SEARCH }
 
         setContent {
@@ -134,6 +136,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         intent.getStringExtra(EXTRA_TAB)?.let { tab = it; Nav.clear() }
+        openShared(intent)
+    }
+
+    /** Odkaz odjezdy://watch?… (z QR kódu nebo zprávy): nabídne přidání spoje v Nastavení. */
+    private fun openShared(intent: Intent?) {
+        val w = WatchShare.parse(intent?.dataString) ?: return
+        SharedImport.pending = w
+        tab = TAB_SETTINGS
+        Nav.clear()
     }
 
     private fun askPermissions() {

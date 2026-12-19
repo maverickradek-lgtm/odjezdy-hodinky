@@ -90,6 +90,11 @@ class Prefs(val sp: SharedPreferences) {
         get() = sp.getInt("delay_step_min", 3)
         set(v) = sp.edit().putInt("delay_step_min", v).apply()
 
+    /** Jedna zpráva na spoj, která se přepisuje (místo nových zpráv do historie hodinek). */
+    var singleMessage: Boolean
+        get() = sp.getBoolean("single_message", false)
+        set(v) = sp.edit().putBoolean("single_message", v).apply()
+
     /** Instalovat nové verze automaticky na pozadí. */
     var autoUpdate: Boolean
         get() = sp.getBoolean("auto_update", true)
@@ -145,6 +150,9 @@ class Prefs(val sp: SharedPreferences) {
             stopName = sp.getString(k + "stopname", d.stopName) ?: "",
             skipHolidays = sp.getBoolean(k + "noholiday", d.skipHolidays),
             walkMin = sp.getInt(k + "walk", d.walkMin),
+            nextWatch = sp.getInt(k + "next", d.nextWatch),
+            arrTime = sp.getString(k + "arr", null)?.let { CommuteWatch.parseTime(it) } ?: d.arrTime,
+            transferMin = sp.getInt(k + "transfer", d.transferMin),
         )
     }
 
@@ -163,6 +171,9 @@ class Prefs(val sp: SharedPreferences) {
             .putString(k + "stopname", w.stopName)
             .putBoolean(k + "noholiday", w.skipHolidays)
             .putInt(k + "walk", w.walkMin)
+            .putInt(k + "next", w.nextWatch)
+            .putString(k + "arr", w.arrTime?.format(CommuteWatch.HHMM) ?: "")
+            .putInt(k + "transfer", w.transferMin)
             .apply()
     }
 
