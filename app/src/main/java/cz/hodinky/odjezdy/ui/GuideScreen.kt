@@ -70,7 +70,23 @@ fun GuideScreen() {
         )
         Step(
             "Co chodí na hodinky",
-            "Začátek hlídání, připomenutí před odjezdem a změny (zrušení, kolej, zpoždění). Jinak je ticho – to je záměr.",
+            "Začátek hlídání, připomenutí před odjezdem a změny (zrušení, kolej, zpoždění). Jinak je ticho – to je záměr. " +
+                "Každá zpráva zůstává v historii hodinek; když chceš jen poslední stav, zapni v Nastavení „Přepisovat jednu zprávu“.",
+        )
+        Step(
+            "Přestupy",
+            "Spojení s přestupem najdi v záložce Spojení a v detailu dej „Hlídat tento spoj“. Úseky se propojí: když první spoj nabere " +
+                "zpoždění a přestup nestihneš, přijde upozornění s náhradním spojem.",
+        )
+        Step(
+            "Sdílení spoje",
+            "V Nastavení u spoje dej Upravit → Sdílet. Kamarád naskenuje QR kód fotoaparátem, nebo mu pošli odkaz. Když odkaz nejde " +
+                "otevřít, ať zkopíruje celou zprávu a dá Nastavení → „Přidat sdílený spoj“. Sdílí se jen spoj, ne API klíč.",
+        )
+        Step(
+            "Svátky, dovolená, čas odchodu",
+            "O státních svátcích se nehlídá. Na úvodní obrazovce můžeš přeskočit dnešek nebo nastavit dovolenou. " +
+                "U spoje vyplň „Cestu na zastávku“ a aplikace ti řekne, kdy vyrazit.",
         )
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = { Tickets.openUrl(ctx, AppLinks.README) }, modifier = Modifier.fillMaxWidth()) { Text("Celý návod na GitHubu") }

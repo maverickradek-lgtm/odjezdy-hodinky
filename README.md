@@ -82,14 +82,15 @@ Stručný návod je i přímo v aplikaci: **Nastavení → Návod**.
    - Vyberte zastávku podle názvu, čas odjezdu a dny.
    - U vlaku zadejte linku (např. `S9`) a do „Jede přes / do“ stanici, kam jedete.
    - Spoj zapněte přepínačem.
-   - Spoj s přestupem najdete v záložce **Spojení**. V detailu dejte „Hlídat tento spoj“ a každý úsek se přidá sám.
+   - Spoj s přestupem najdete v záložce **Spojení**. V detailu dejte „Hlídat tento spoj“. Každý úsek se přidá sám a hlídá se i přestup: při zpoždění, kvůli kterému přestup nestihnete, přijde upozornění s náhradním spojem.
+   - Spoj od kamaráda: naskenujte jeho QR kód (u spoje: Upravit → Sdílet), nebo otevřete odkaz. Když odkaz nejde otevřít, zkopírujte celou zprávu a dejte **Nastavení → Přidat sdílený spoj**.
 4. **Běh na pozadí.** Povolte upozornění. V *Informace o aplikaci → Baterie* nastavte **Bez omezení** a povolte **automatické spouštění**. Bez toho systém hlídání po chvíli ukončí.
    - realme / OPPO / OnePlus: Baterie → Povolit aktivitu na pozadí + Automatické spouštění.
    - Xiaomi / Redmi / POCO: Spořič baterie → Bez omezení + Automatické spouštění.
    - Samsung: Baterie → Neomezeno a vyjmout aplikaci z „Uspávaných aplikací“.
 
    Jestli je vše v pořádku, ukáže **Nastavení → Kontrola**.
-5. **Hodinky.** Aplikace posílá běžná upozornění. Na hodinky je přepošle jejich aplikace (Mi Fitness, Zepp, Galaxy Wearable, Garmin Connect…). Stačí v ní povolit upozornění z aplikace „Odjezdy“.
+5. **Hodinky.** Každá zpráva zůstává v historii hodinek. Kdo chce jen poslední stav, zapne **Nastavení → Přepisovat jednu zprávu**. Aplikace posílá běžná upozornění. Na hodinky je přepošle jejich aplikace (Mi Fitness, Zepp, Galaxy Wearable, Garmin Connect…). Stačí v ní povolit upozornění z aplikace „Odjezdy“.
 
 Aktualizace nikdy nemění uložené nastavení. Hlídané spoje, klíč i předvolby zůstávají. Pro jistotu lze nastavení zálohovat do souboru (Nastavení → Záloha nastavení).
 
